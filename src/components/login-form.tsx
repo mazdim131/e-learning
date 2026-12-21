@@ -1,9 +1,9 @@
-"use client"
+﻿"use client"
 
 import * as React from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { Eye, EyeOff, LoaderCircle, Sprout } from "lucide-react"
+import { Eye, EyeOff, Info, LoaderCircle, LockKeyhole, Sprout, UserRound } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -12,40 +12,14 @@ import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
 
 type FormErrors = {
-  username?: string
+  email?: string
   password?: string
   form?: string
 }
 
-function isValidusername(value: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
-}
-
-function GoogleIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
-      <path
-        fill="#4285F4"
-        d="M21.805 10.023h-9.79v3.955h5.627c-.243 1.36-.98 2.513-2.083 3.287v2.73h3.37c1.972-1.815 3.111-4.49 3.111-7.668 0-.74-.067-1.452-.235-2.304Z"
-      />
-      <path
-        fill="#34A853"
-        d="M12.015 22c2.82 0 5.186-.934 6.914-2.527l-3.37-2.73c-.934.626-2.13.996-3.544.996-2.726 0-5.033-1.841-5.857-4.316H2.676v2.818A9.997 9.997 0 0 0 12.015 22Z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M6.158 13.423A6.01 6.01 0 0 1 5.845 12c0-.494.085-.973.313-1.423V7.759H2.676A9.997 9.997 0 0 0 1.615 12c0 1.614.386 3.141 1.061 4.241l3.482-2.818Z"
-      />
-      <path
-        fill="#EA4335"
-        d="M12.015 5.958c1.534 0 2.91.527 3.994 1.562l2.996-2.996C17.196 2.796 14.83 1.8 12.015 1.8A9.997 9.997 0 0 0 2.676 7.759l3.482 2.818c.824-2.475 3.131-4.619 5.857-4.619Z"
-      />
-    </svg>
-  )
-}
-
 export function LoginForm({ className }: { className?: string }) {
-  const [username, setusername] = React.useState("")
+  const router = useRouter()
+  const [email, setEmail] = React.useState("")
   const [password, setPassword] = React.useState("")
   const [remember, setRemember] = React.useState(false)
   const [showPassword, setShowPassword] = React.useState(false)
@@ -53,20 +27,18 @@ export function LoginForm({ className }: { className?: string }) {
   const [errors, setErrors] = React.useState<FormErrors>({})
   const [status, setStatus] = React.useState<string | null>(null)
 
-  const router = useRouter()
-
   const validate = () => {
     const next: FormErrors = {}
-    const trimmedusername = username.trim()
+    const trimmedEmail = email.trim()
 
-    if (!trimmedusername) {
-      next.username = "username wajib diisi."
+    if (!trimmedEmail) {
+      next.email = "ID login wajib diisi."
     }
 
     if (!password) {
-      next.password = "Kata sandi wajib diisi."
-    } else if (password.length < 6) {
-      next.password = "Kata sandi minimal 6 karakter."
+      next.password = "Kata sandi / PIN wajib diisi."
+    } else if (password.length < 4) {
+      next.password = "Kata sandi / PIN minimal 4 karakter."
     }
 
     setErrors(next)
@@ -82,77 +54,118 @@ export function LoginForm({ className }: { className?: string }) {
     setLoading(true)
     setErrors({})
 
-    // Front-end only: simulasi proses masuk.
-    await new Promise((resolve) => setTimeout(resolve, 1200))
-    console.log("[login] submit", { username: username.trim(), remember })
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          loginId: email.trim(),
+          password,
+        }),
+      })
 
-    setLoading(false)
-    setStatus("Berhasil masuk. Mengalihkan ke dashboard...")
-    router.push("/guru/dashboard")
+      const data = (await res.json().catch(() => null)) as
+        | { user?: { role?: "guru" | "murid" | "peneliti" }; error?: string }
+        | null
+
+      if (!res.ok || !data?.user?.role) {
+        setErrors({ form: data?.error || "Gagal masuk. Periksa ID dan kata sandi." })
+        return
+      }
+
+      const destination =
+        data.user.role === "guru"
+          ? "/guru/dashboard"
+          : data.user.role === "murid"
+            ? "/murid/dashboard"
+            : "/peneliti/dashboard"
+
+      setStatus("Berhasil masuk. Mengalihkan...")
+      router.replace(destination)
+      router.refresh()
+    } catch {
+      setErrors({ form: "Tidak dapat terhubung ke server. Coba lagi." })
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
-    <div className={cn("w-full max-w-[440px]", className)}>
-      <div className="mb-8">
+    <div className={cn("w-full", className)}>
+      <div className="mb-6 sm:mb-8">
         <Link href="/" className="inline-flex items-center gap-3 text-foreground">
           <span className="flex size-10 items-center justify-center rounded-xl bg-[#1B6463] text-white shadow-sm">
             <Sprout className="size-5" aria-hidden="true" />
           </span>
           <div className="leading-none">
-            <p className="text-[15px] font-semibold tracking-tight text-[#202938]">SainsHub</p>
-            <p className="mt-1 text-xs text-[#737A80]">E-Learning IPA</p>
+            <p className="text-[15px] font-semibold tracking-tight text-[#202938]">RuangSains</p>
+            <p className="mt-1 text-xs text-[#737A80]">E-Modul PBL Distraction-Aware</p>
           </div>
         </Link>
       </div>
 
-      <div className="mb-8">
-        <p className="text-sm font-medium text-[#1B6463]">Selamat datang kembali</p>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[#202938] sm:text-[2rem]">
+      <div className="mb-6 sm:mb-8">
+        {/* <p className="inline-flex items-center rounded-full border border-[#D7ECE8] bg-[#F0FAF8] px-3 py-1 text-xs font-medium text-[#1B6463]">
+          Akses akun SainsHub
+        </p> */}
+        <h1 className="mt-3 text-2xl font-semibold tracking-tight text-[#202938] sm:text-[2rem]">
           Masuk ke Akun
         </h1>
-        <p className="mt-3 text-sm leading-6 text-[#737A80]">
-          Lanjutkan progres belajar IPA kamu hari ini.
+        <p className="mt-2 text-sm leading-6 text-[#737A80] sm:mt-3">
+          Gunakan ID login dan kata sandi/PIN yang diberikan.
         </p>
       </div>
+{/* 
+      <div className="mb-5 flex items-start gap-3 rounded-xl border border-[#E7EFEA] bg-[#F7FAF7] px-3.5 py-3 text-sm text-[#5F6B66]">
+        <Info className="mt-0.5 size-4 shrink-0 text-[#1B6463]" aria-hidden="true" />
+        <p className="leading-5">
+          <span className="font-medium text-[#2F3A37]">Guru</span> masuk dengan akun sekolah. <span className="font-medium text-[#2F3A37]">Murid</span> gunakan ID & PIN dari guru.
+        </p>
+      </div> */}
 
-      <form onSubmit={onSubmit} className="space-y-5" noValidate>
+      <form onSubmit={onSubmit} className="space-y-4 sm:space-y-5" noValidate>
         <div className="space-y-2">
-          <Label htmlFor="text" className="text-[#202938]">Username</Label>
-          <Input
-            id="username"
-            name="username"
-            type="username"
-            // inputMode="username"
-            autoComplete="username"
-            placeholder="Masukkan username"
-            value={username}
-            aria-invalid={!!errors.username}
-            aria-describedby={errors.username ? "username-error" : undefined}
-            onChange={(e) => {
-              setusername(e.target.value)
-              if (errors.username) setErrors((prev) => ({ ...prev, username: undefined }))
-            }}
-            disabled={loading}
-            className="h-11 border-[#E5DCD3] bg-white text-[#202938] placeholder:text-[#737A80] focus-visible:border-[#1B6463] focus-visible:ring-[#1B6463]/20"
-          />
-          {errors.username ? (
-            <p id="username-error" role="alert" className="text-sm text-[#DC1E4C]">
-              {errors.username}
+          <Label htmlFor="email" className="text-[#202938]">ID Login</Label>
+          <div className="relative">
+            <UserRound className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#8A9490]" />
+            <Input
+              id="email"
+              name="loginId"
+              type="text"
+              autoComplete="username"
+              placeholder="Contoh: guru01 atau S-901"
+              value={email}
+              aria-invalid={!!errors.email}
+              aria-describedby={errors.email ? "email-error" : undefined}
+              onChange={(e) => {
+                setEmail(e.target.value)
+                if (errors.email) setErrors((prev) => ({ ...prev, email: undefined }))
+              }}
+              disabled={loading}
+              className="h-11 border-[#E5DCD3] bg-white pl-10 text-[#202938] placeholder:text-[#8A9490] focus-visible:border-[#1B6463] focus-visible:ring-[#1B6463]/20"
+            />
+          </div>
+          {errors.email ? (
+            <p id="email-error" role="alert" className="text-sm text-[#DC1E4C]">
+              {errors.email}
             </p>
-          ) : null}
+          ) : (
+            <p className="text-xs text-[#7A8480]">Masukkan ID yang terdaftar di sistem.</p>
+          )}
         </div>
 
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-3">
-            <Label htmlFor="password" className="text-[#202938]">Kata sandi</Label>
+            <Label htmlFor="password" className="text-[#202938]">Kata sandi / PIN</Label>
           </div>
           <div className="relative">
+            <LockKeyhole className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#8A9490]" />
             <Input
               id="password"
               name="password"
               type={showPassword ? "text" : "password"}
               autoComplete="current-password"
-              placeholder="Masukkan kata sandi"
+              placeholder="Masukkan kata sandi atau PIN"
               value={password}
               aria-invalid={!!errors.password}
               aria-describedby={errors.password ? "password-error" : undefined}
@@ -161,7 +174,7 @@ export function LoginForm({ className }: { className?: string }) {
                 if (errors.password) setErrors((prev) => ({ ...prev, password: undefined }))
               }}
               disabled={loading}
-              className="h-11 border-[#E5DCD3] bg-white pr-11 text-[#202938] placeholder:text-[#737A80] focus-visible:border-[#1B6463] focus-visible:ring-[#1B6463]/20"
+              className="h-11 border-[#E5DCD3] bg-white pr-11 pl-10 text-[#202938] placeholder:text-[#8A9490] focus-visible:border-[#1B6463] focus-visible:ring-[#1B6463]/20"
             />
             <button
               type="button"
@@ -181,36 +194,31 @@ export function LoginForm({ className }: { className?: string }) {
           ) : null}
         </div>
 
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-1">
           <div className="flex items-center gap-2.5">
             <Checkbox
               id="remember"
               checked={remember}
               onCheckedChange={(v) => setRemember(v === true)}
               disabled={loading}
-              className="border-[#E5DCD3] data-[state=checked]:border-[#1B6463] data-[state=checked]:bg-[#1B6463]"
+              className="border-[#D8D2C9] data-[state=checked]:border-[#1B6463] data-[state=checked]:bg-[#1B6463]"
             />
             <Label htmlFor="remember" className="cursor-pointer text-sm font-normal text-[#737A80]">
-              Ingat saya
+              Ingat perangkat ini
             </Label>
           </div>
-          <Link
-            href="#"
-            className="text-sm font-medium text-[#316DE1] underline-offset-4 hover:underline"
-          >
-            Lupa kata sandi?
-          </Link>
+          <span className="text-xs text-[#8A9490]">Lupa PIN? Hubungi guru/admin.</span>
         </div>
 
         {errors.form ? (
-          <p role="alert" className="rounded-md border border-[#DC1E4C]/20 bg-[#DC1E4C]/5 px-3 py-2 text-sm text-[#DC1E4C]">
+          <p role="alert" className="rounded-xl border border-[#F2C8D1] bg-[#FFF5F7] px-3 py-2.5 text-sm text-[#C81E4A]">
             {errors.form}
           </p>
         ) : null}
         {status ? (
           <p
             role="status"
-            className="rounded-md border border-[#1F994D]/20 bg-[#1F994D]/8 px-3 py-2 text-sm text-[#1F6B3A]"
+            className="rounded-xl border border-[#BFE3CF] bg-[#F2FBF6] px-3 py-2.5 text-sm text-[#1F6B3A]"
           >
             {status}
           </p>
@@ -218,7 +226,7 @@ export function LoginForm({ className }: { className?: string }) {
 
         <Button
           type="submit"
-          className="h-11 w-full bg-[#1B6463] text-white hover:bg-[#2C735D] focus-visible:ring-[#1B6463]/30"
+          className="h-11 w-full bg-[#1B6463] text-white shadow-sm hover:bg-[#185856] focus-visible:ring-[#1B6463]/30"
           disabled={loading}
         >
           {loading ? (
@@ -231,6 +239,10 @@ export function LoginForm({ className }: { className?: string }) {
           )}
         </Button>
       </form>
+
+      <p className="mt-6 text-center text-xs leading-5 text-[#8A9490] sm:mt-8">
+        Dengan masuk, kamu menggunakan akun yang terdaftar pada sistem sekolah.
+      </p>
     </div>
   )
 }

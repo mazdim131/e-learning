@@ -9,14 +9,14 @@ export function ResearchShareCard() {
   const [enabled, setEnabled] = React.useState(true)
 
   return (
-    <div className="rounded-2xl border border-[#E5DCD3] bg-white p-5">
+    <div className="rounded-2xl border border-[#E5DCD3] bg-white p-4 sm:p-5">
       <div className="flex items-start gap-3">
         <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#98CCD0]/20 text-[#1B6463]">
           <Database className="size-5" />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-3">
-            <div>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="min-w-0">
               <h2 className="text-base font-semibold text-[#202938]">
                 Berbagi Data untuk Peneliti
               </h2>
@@ -32,7 +32,7 @@ export function ResearchShareCard() {
               aria-label="Aktifkan berbagi data anonim untuk peneliti"
               onClick={() => setEnabled((v) => !v)}
               className={cn(
-                "relative mt-0.5 inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B6463]/30",
+                "relative mt-0.5 inline-flex h-6 w-11 shrink-0 cursor-pointer items-center self-start rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B6463]/30",
                 enabled ? "bg-[#1B6463]" : "bg-[#D4CCC2]"
               )}
             >
