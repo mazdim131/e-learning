@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { RoleProvider } from "@/components/auth/role-context";
@@ -32,6 +32,12 @@ export const metadata: Metadata = {
   title: "SMP Islam Binakheir | Calm Focus Lab",
   description:
     "Platform pembelajaran IPA Calm Focus Lab untuk kelas IX SMP Islam Binakheir.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#0F766E",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

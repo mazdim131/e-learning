@@ -9,20 +9,20 @@ import { ROLE_LABELS } from "@/lib/rbac"
 export default function PenelitiDashboardPage() {
   const { setRole } = useRole()
   return (
-    <main className="min-h-screen bg-[#F7F2E9] px-6 py-10">
+    <main className="min-h-dvh bg-[#F7F2E9] px-4 py-6 sm:px-6 sm:py-10">
       <div className="mx-auto max-w-4xl">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
             <p className="text-sm font-medium text-[#1B6463]">Area Peneliti</p>
-            <h1 className="mt-2 text-2xl font-semibold tracking-tight text-[#202938]">Dashboard Peneliti</h1>
-            <p className="mt-2 text-sm text-[#737A80]">Akses analitik anonim, tren pemahaman sains, dan ekspor dataset (read-only).</p>
+            <h1 className="mt-2 text-2xl font-semibold tracking-tight text-[#202938] sm:text-3xl">Dashboard Peneliti</h1>
+            <p className="mt-2 text-sm leading-6 text-[#737A80]">Akses analitik anonim, tren pemahaman sains, dan ekspor dataset (read-only).</p>
           </div>
-          <Link href="/login" className="inline-flex w-fit items-center gap-2 rounded-xl border border-[#E5DCD3] bg-white px-3 py-2 text-sm text-[#737A80] hover:text-[#DC1E4C]">
+          <Link href="/login" className="inline-flex w-fit items-center gap-2 self-start rounded-xl border border-[#E5DCD3] bg-white px-3 py-2 text-sm text-[#737A80] hover:text-[#DC1E4C]">
             <LogOut className="size-4" /> Keluar
           </Link>
         </div>
 
-        <div className="mt-8 grid gap-4 sm:grid-cols-3">
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[
             { label: "Analitik Anonim", icon: BarChart3, color: "text-[#1B6463] bg-[#1B6463]/10" },
             { label: "Instrumen Riset", icon: FileSpreadsheet, color: "text-[#316DE1] bg-[#316DE1]/10" },

@@ -54,6 +54,15 @@ export function GuruShell({ children }: { children: React.ReactNode }) {
     if (mobileOpen) setMobileOpen(false)
   }
 
+  React.useEffect(() => {
+    if (!mobileOpen) return
+    const original = document.body.style.overflow
+    document.body.style.overflow = "hidden"
+    return () => {
+      document.body.style.overflow = original
+    }
+  }, [mobileOpen])
+
   const navItems: NavItem[] = [
     { label: "Pemantauan", href: "/guru/dashboard", icon: LayoutDashboard },
     { label: "Kelas & Sesi", href: "/guru/kelas", icon: SlidersHorizontal },
@@ -66,8 +75,8 @@ export function GuruShell({ children }: { children: React.ReactNode }) {
   const profileSubtitle = role === "peneliti" ? "Peneliti & Guru" : ROLE_LABELS[role]
 
   return (
-    <div className="min-h-screen bg-[#FAF8F4]">
-      <div className="flex min-h-screen">
+    <div className="min-h-dvh bg-[#FAF8F4]">
+      <div className="flex min-h-dvh">
         <GuruSidebar />
 
         {/* Mobile drawer */}
@@ -79,7 +88,7 @@ export function GuruShell({ children }: { children: React.ReactNode }) {
               className="absolute inset-0 bg-[#1F2937]/30"
               onClick={() => setMobileOpen(false)}
             />
-            <div className="absolute inset-y-0 left-0 flex w-[290px] max-w-[85vw] flex-col border-r border-[#E7E2D9] bg-[#FFFFFF] shadow-xl">
+            <div className="absolute inset-y-0 left-0 flex w-[min(18rem,85vw)] max-w-[85vw] flex-col border-r border-[#E7E2D9] bg-[#FFFFFF] shadow-xl">
               <div className="flex items-center justify-between border-b border-[#E7E2D9] p-5">
                 <div className="flex items-center gap-3">
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0F766E] text-white">

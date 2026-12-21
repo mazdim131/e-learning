@@ -1,4 +1,4 @@
-import { ArrowUpRight, Clock } from "lucide-react"
+﻿import { ArrowUpRight, Clock } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
@@ -66,8 +66,8 @@ const statusStyles: Record<Assignment["status"], string> = {
 export function AssignmentsTable() {
   return (
     <div className="rounded-2xl border border-[#E5DCD3] bg-white">
-      <div className="flex items-start justify-between gap-4 border-b border-[#E5DCD3] px-5 py-4">
-        <div>
+      <div className="flex flex-col gap-3 border-b border-[#E5DCD3] px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-5">
+        <div className="min-w-0">
           <h2 className="text-base font-semibold text-[#202938]">
             Tugas & Praktikum Terbaru
           </h2>
@@ -77,23 +77,70 @@ export function AssignmentsTable() {
         </div>
         <button
           type="button"
-          className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium text-[#316DE1] transition-colors hover:bg-[#316DE1]/5"
+          className="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium text-[#316DE1] transition-colors hover:bg-[#316DE1]/5"
         >
           Lihat semua
           <ArrowUpRight className="size-4" />
         </button>
       </div>
 
-      <div className="overflow-x-auto">
-        <table className="min-w-full text-sm">
+      {/* Mobile cards */}
+      <div className="divide-y divide-[#EFE8DD] md:hidden">
+        {ASSIGNMENTS.map((item) => (
+          <div key={item.id} className="space-y-3 px-4 py-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-sm font-medium leading-6 text-[#202938]">{item.title}</p>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <span
+                    className={cn(
+                      "inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset",
+                      subjectStyles[item.subject]
+                    )}
+                  >
+                    {item.subject}
+                  </span>
+                  <span className="text-xs text-[#737A80]">Kelas {item.className}</span>
+                </div>
+              </div>
+              <span
+                className={cn(
+                  "inline-flex shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold",
+                  statusStyles[item.status]
+                )}
+              >
+                {item.status}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 rounded-xl bg-[#FAF8F4] px-3 py-2.5">
+              <div>
+                <p className="text-[11px] font-medium tracking-wide text-[#737A80] uppercase">Terkumpul</p>
+                <p className="mt-1 text-sm font-medium text-[#202938]">{item.submitted}</p>
+              </div>
+              <div>
+                <p className="text-[11px] font-medium tracking-wide text-[#737A80] uppercase">Deadline</p>
+                <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-[#202938]">
+                  <Clock className="size-3.5 shrink-0 text-[#737A80]" />
+                  <span className="whitespace-nowrap">{item.due}</span>
+                </p>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Desktop table */}
+      <div className="hidden overflow-x-auto md:block">
+        <table className="min-w-full w-full text-sm">
           <thead>
             <tr className="border-b border-[#E5DCD3] text-left text-xs font-semibold tracking-[0.04em] text-[#737A80] uppercase">
-              <th className="px-5 py-3">Tugas</th>
-              <th className="px-5 py-3">Kelas</th>
-              <th className="px-5 py-3">Mapel</th>
-              <th className="px-5 py-3">Terkumpul</th>
-              <th className="px-5 py-3">Deadline</th>
-              <th className="px-5 py-3">Status</th>
+              <th className="whitespace-nowrap px-5 py-3">Tugas</th>
+              <th className="whitespace-nowrap px-5 py-3">Kelas</th>
+              <th className="whitespace-nowrap px-5 py-3">Mapel</th>
+              <th className="whitespace-nowrap px-5 py-3">Terkumpul</th>
+              <th className="whitespace-nowrap px-5 py-3">Deadline</th>
+              <th className="whitespace-nowrap px-5 py-3">Status</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#EFE8DD]">
@@ -115,15 +162,15 @@ export function AssignmentsTable() {
                 </td>
                 <td className="px-5 py-4 text-[#202938]">{item.submitted}</td>
                 <td className="px-5 py-4">
-                  <span className="inline-flex items-center gap-1.5 text-[#737A80]">
-                    <Clock className="size-3.5" />
+                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[#737A80]">
+                    <Clock className="size-3.5 shrink-0" />
                     {item.due}
                   </span>
                 </td>
                 <td className="px-5 py-4">
                   <span
                     className={cn(
-                      "inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold",
+                      "inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold",
                       statusStyles[item.status]
                     )}
                   >

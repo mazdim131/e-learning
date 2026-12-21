@@ -31,7 +31,7 @@ const subjectChip: Record<ClassItem["subject"], string> = {
 
 export function ClassOverview() {
   return (
-    <div className="rounded-2xl border border-[#E5DCD3] bg-white p-5">
+    <div className="rounded-2xl border border-[#E5DCD3] bg-white p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold text-[#202938]">Kelas yang Diampu</h2>
@@ -59,7 +59,7 @@ export function ClassOverview() {
                   </span>
                 </div>
                 <p className="mt-0.5 text-xs text-[#737A80]">
-                  {item.students} siswa · {item.room}
+                  {item.students} siswa \u00B7 {item.room}
                 </p>
               </div>
               <div className="flex items-center gap-2">

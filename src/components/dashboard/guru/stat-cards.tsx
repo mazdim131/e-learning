@@ -83,14 +83,14 @@ const toneStyles: Record<
 
 export function StatCards() {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
       {STATS.map((stat) => {
         const Icon = stat.icon
         const tone = toneStyles[stat.tone]
         return (
           <div
             key={stat.label}
-            className={cn("rounded-2xl border p-5", tone.card)}
+            className={cn("rounded-2xl border p-4 sm:p-5", tone.card)}
           >
             <div className="flex items-start justify-between gap-4">
               <div>

@@ -64,10 +64,25 @@
   * {
     @apply border-border;
   }
+  html,
   body {
     @apply bg-background text-foreground;
   }
+  html {
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+  body {
+    overflow-x: hidden;
+    min-width: 320px;
+  }
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  }
+  img,
+  svg,
+  video,
+  canvas {
+    max-width: 100%;
   }
 }

@@ -7,36 +7,38 @@ import { StatCards } from "@/components/dashboard/guru/stat-cards"
 
 export default function GuruDashboardPage() {
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
+        <div className="min-w-0">
           <p className="text-sm font-medium text-[#1B6463]">Ringkasan hari ini</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#202938]">
+          <h1 className="mt-1 text-xl font-semibold tracking-tight text-[#202938] sm:text-2xl">
             Pantau pembelajaran IPA dengan lebih mudah
           </h1>
-          <p className="mt-1.5 text-sm text-[#737A80]">
+          <p className="mt-1.5 max-w-2xl text-sm leading-6 text-[#737A80]">
             Lihat progres kelas, nilai siswa, dan tugas yang perlu ditindaklanjuti.
           </p>
         </div>
-        <div className="inline-flex items-center self-start rounded-xl border border-[#E5DCD3] bg-white px-3 py-2 text-sm text-[#737A80]">
+        <div className="inline-flex w-fit shrink-0 items-center self-start rounded-xl border border-[#E5DCD3] bg-white px-3 py-2 text-xs text-[#737A80] sm:text-sm">
           Semester Genap · 2025/2026
         </div>
       </div>
 
       <StatCards />
 
-      <div className="grid gap-6 xl:grid-cols-3">
-        <div className="xl:col-span-2">
+      <div className="grid gap-4 sm:gap-6 xl:grid-cols-3">
+        <div className="min-w-0 xl:col-span-2">
           <PerformanceChart />
         </div>
-        <ClassOverview />
+        <div className="min-w-0">
+          <ClassOverview />
+        </div>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-3">
-        <div className="xl:col-span-2">
+      <div className="grid gap-4 sm:gap-6 xl:grid-cols-3">
+        <div className="min-w-0 xl:col-span-2">
           <AssignmentsTable />
         </div>
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-4 sm:space-y-6">
           <QuickActions />
           <ResearchShareCard />
         </div>
