@@ -182,7 +182,7 @@ export function LoginForm({ className }: { className?: string }) {
           ) : null}
         </div>
 
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <div className="flex items-center gap-2.5">
             <Checkbox
               id="remember"
@@ -233,10 +233,10 @@ export function LoginForm({ className }: { className?: string }) {
         </Button>
       </form>
 
-      <div className="my-6 flex items-center gap-4">
-        <div className="h-px flex-1 bg-[#E5DCD3]" />
-        <span className="text-xs text-[#737A80]">atau masuk dengan</span>
-        <div className="h-px flex-1 bg-[#E5DCD3]" />
+      <div className="my-6 flex items-center gap-3 sm:gap-4">
+        <div className="h-px min-w-0 flex-1 bg-[#E5DCD3]" />
+        <span className="shrink-0 text-xs text-[#737A80]">atau masuk dengan</span>
+        <div className="h-px min-w-0 flex-1 bg-[#E5DCD3]" />
       </div>
 
       <Button

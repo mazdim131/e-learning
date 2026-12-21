@@ -90,7 +90,7 @@ export function StatCards() {
         return (
           <div
             key={stat.label}
-            className={cn("rounded-2xl border p-5", tone.card)}
+            className={cn("rounded-2xl border p-4 sm:p-5", tone.card)}
           >
             <div className="flex items-start justify-between gap-4">
               <div>

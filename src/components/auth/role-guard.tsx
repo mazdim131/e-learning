@@ -29,7 +29,7 @@ export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
 
   if (!isReady) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F7F2E9] text-[#737A80]">
+      <div className="flex min-h-dvh items-center justify-center bg-[#F7F2E9] text-[#737A80]">
         <div className="flex items-center gap-3 text-sm">
           <span className="size-2 rounded-full bg-[#1B6463] animate-pulse" />
           Memuat akses...
@@ -40,7 +40,7 @@ export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
 
   if (!isAllowed || !pathAllowed) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F7F2E9] px-6">
+      <div className="flex min-h-dvh items-center justify-center bg-[#F7F2E9] px-4 sm:px-6">
         <div className="max-w-md rounded-2xl border border-[#E5DCD3] bg-white p-6 text-center shadow-sm">
           <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-2xl bg-[#DC1E4C]/8 text-[#DC1E4C]">
             <ShieldAlert className="size-6" />
