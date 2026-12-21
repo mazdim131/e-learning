@@ -45,12 +45,7 @@ function GoogleIcon({ className }: { className?: string }) {
 }
 
 export function LoginForm({ className }: { className?: string }) {
-<<<<<<< HEAD
   const [username, setusername] = React.useState("")
-=======
-  const router = useRouter()
-  const [email, setEmail] = React.useState("")
->>>>>>> 844c21dda4914160fee3b32bb2ad2bf9c5b13b7c
   const [password, setPassword] = React.useState("")
   const [remember, setRemember] = React.useState(false)
   const [showPassword, setShowPassword] = React.useState(false)
@@ -58,14 +53,14 @@ export function LoginForm({ className }: { className?: string }) {
   const [errors, setErrors] = React.useState<FormErrors>({})
   const [status, setStatus] = React.useState<string | null>(null)
 
+  const router = useRouter()
+
   const validate = () => {
     const next: FormErrors = {}
     const trimmedusername = username.trim()
 
     if (!trimmedusername) {
       next.username = "username wajib diisi."
-    } else if (!isValidusername(trimmedusername)) {
-      next.username = "Format username belum tepat. Contoh: nama@sekolah.id"
     }
 
     if (!password) {
