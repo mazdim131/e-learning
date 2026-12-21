@@ -1,30 +1,69 @@
 @import "tailwindcss";
 
 :root {
-  /* basic */
-  --background: #ffffff;
-  --foreground: #171717;
+  /* SainsHub / IPA palette */
+  --background: #f7f2e9; /* Warm Cream / Ivory */
+  --foreground: #202938; /* Deep Slate Navy */
+  --card: #ffffff; /* Pure White */
+  --card-foreground: #202938;
+  --popover: #ffffff;
+  --popover-foreground: #202938;
+  --primary: #1b6463; /* Deep Forest Teal */
+  --primary-foreground: #ffffff;
+  --secondary: #efe8dd;
+  --secondary-foreground: #202938;
+  --muted: #efe8dd;
+  --muted-foreground: #737a80; /* Muted Cool Slate */
+  --accent: #e6f2f1; /* soft teal tint */
+  --accent-foreground: #202938;
+  --destructive: #dc1e4c; /* Crimson Rose */
+  --destructive-foreground: #ffffff;
+  --border: #e5dcd3; /* Warm Sand */
+  --input: #e5dcd3; /* Warm Sand */
+  --ring: #1b6463; /* Deep Forest Teal */
+  --radius: 0.625rem;
 
-  /* background */
-  --primary: #0f766e;
-  --hover: #115e59;
-  --tint: #f0fdfa;
-  --aksen: #f59e0b;
-  --aiChat: #fffbeb;
+  /* Brand accents */
+  --color-brand-hover: #2c735d; /* Emerald Pine */
+  --color-bio: #1f994d; /* Fresh Leaf Green */
+  --color-physics: #d4820c; /* Warm Amber Ochre */
+  --color-chem: #316de1; /* Science Cobalt Blue */
+  --color-mist: #98ccd0; /* Soft Mist Aqua */
+}
 
-  /* teks color */
-  --primaryTeks: #1f2937;
-  --sekunderTeks: #6b7280;
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
 
-  /* status */
-  --success: #16A34A;
-  --info: #2563EB;
-  --attentention: #D97706;
-  --delete: #E11D48;
-
-  /* theme */
-  --primaryTheme: #FAF8F4;
-  --card: #FFFFFF;
-  --subtle: #F3EFE6;
-  --border: #E7E2D9;
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
 }
