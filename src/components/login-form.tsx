@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { Eye, EyeOff, LoaderCircle, Sprout } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -44,7 +45,12 @@ function GoogleIcon({ className }: { className?: string }) {
 }
 
 export function LoginForm({ className }: { className?: string }) {
+<<<<<<< HEAD
   const [username, setusername] = React.useState("")
+=======
+  const router = useRouter()
+  const [email, setEmail] = React.useState("")
+>>>>>>> 844c21dda4914160fee3b32bb2ad2bf9c5b13b7c
   const [password, setPassword] = React.useState("")
   const [remember, setRemember] = React.useState(false)
   const [showPassword, setShowPassword] = React.useState(false)
@@ -86,7 +92,8 @@ export function LoginForm({ className }: { className?: string }) {
     console.log("[login] submit", { username: username.trim(), remember })
 
     setLoading(false)
-    setStatus("Berhasil (demo). Hubungkan ke sistem autentikasi untuk melanjutkan.")
+    setStatus("Berhasil masuk. Mengalihkan ke dashboard...")
+    router.push("/guru/dashboard")
   }
 
   return (

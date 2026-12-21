@@ -1,0 +1,62 @@
+import {
+  FilePlus2,
+  FlaskConical,
+  Plus,
+  UserPlus,
+} from "lucide-react"
+
+const actions = [
+  {
+    label: "Buat Modul Baru",
+    description: "Tambah materi IPA",
+    icon: FilePlus2,
+    tone: "bg-[#1B6463]/10 text-[#1B6463]",
+  },
+  {
+    label: "Buat Tugas",
+    description: "Kuis atau PR",
+    icon: Plus,
+    tone: "bg-[#316DE1]/10 text-[#316DE1]",
+  },
+  {
+    label: "Jadwalkan Praktikum",
+    description: "Lab virtual/fisik",
+    icon: FlaskConical,
+    tone: "bg-[#D4820C]/10 text-[#D4820C]",
+  },
+  {
+    label: "Undang Siswa",
+    description: "Tambah ke kelas",
+    icon: UserPlus,
+    tone: "bg-[#1F994D]/10 text-[#1F994D]",
+  },
+]
+
+export function QuickActions() {
+  return (
+    <div className="rounded-2xl border border-[#E5DCD3] bg-white p-5">
+      <h2 className="text-base font-semibold text-[#202938]">Aksi Cepat</h2>
+      <p className="mt-1 text-sm text-[#737A80]">Tindakan yang sering digunakan.</p>
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {actions.map((action) => {
+          const Icon = action.icon
+          return (
+            <button
+              key={action.label}
+              type="button"
+              className="flex items-start gap-3 rounded-xl border border-[#E5DCD3] bg-[#FAF8F4] p-3 text-left transition-colors hover:border-[#1B6463]/25 hover:bg-[#F7F2E9]"
+            >
+              <div className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${action.tone}`}>
+                <Icon className="size-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-[#202938]">{action.label}</p>
+                <p className="mt-0.5 text-[11px] leading-4 text-[#737A80]">{action.description}</p>
+              </div>
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
