@@ -1,1 +1,30 @@
 @import "tailwindcss";
+
+:root {
+  /* basic */
+  --background: #ffffff;
+  --foreground: #171717;
+
+  /* background */
+  --primary: #0f766e;
+  --hover: #115e59;
+  --tint: #f0fdfa;
+  --aksen: #f59e0b;
+  --aiChat: #fffbeb;
+
+  /* teks color */
+  --primaryTeks: #1f2937;
+  --sekunderTeks: #6b7280;
+
+  /* status */
+  --success: #16A34A;
+  --info: #2563EB;
+  --attentention: #D97706;
+  --delete: #E11D48;
+
+  /* theme */
+  --primaryTheme: #FAF8F4;
+  --card: #FFFFFF;
+  --subtle: #F3EFE6;
+  --border: #E7E2D9;
+}
