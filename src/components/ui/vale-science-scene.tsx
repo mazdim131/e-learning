@@ -33,9 +33,9 @@ export const ART = {
   ],
 }
 
-const INK = "#1B6463"
-const CARD_TEXT = "#202938"
-const CARD_MUTED = "#737A80"
+const INK = "white"
+const CARD_TEXT = "white"
+const CARD_MUTED = "white"
 
 const CSS = `
 .vwf-root{position:relative;width:100%;height:100%;min-height:100%;overflow:hidden;isolation:isolate;container-type:size;font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:var(--vwf-text);-webkit-font-smoothing:antialiased;background:#dce8d8}
@@ -70,16 +70,16 @@ const CSS = `
 @keyframes vwf-mist{from{transform:translateX(-6%)}to{transform:translateX(8%)}}
 @keyframes vwf-sway{from{transform:rotate(-1.6deg) skewX(-1deg)}to{transform:rotate(1.8deg) skewX(1.2deg)}}
 /* Soft top/bottom readability veils */
-.vwf-veil{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,rgba(15,20,16,.18) 0%,rgba(15,20,16,.02) 28%,rgba(15,20,16,.0) 45%,rgba(15,20,16,.18) 100%)}
+.vwf-veil{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,rgba(0,0,0,.72) 0%,rgba(0,0,0,.42) 18%,rgba(0,0,0,.12) 38%,rgba(0,0,0,0) 55%,rgba(15,20,16,.18) 100%)}
 /* Glass card */
 .vwf-cardwrap{position:absolute;left:28px;top:28px;right:28px;z-index:2;display:flex;justify-content:flex-start}
 .vwf-card{max-width:420px;border-radius:24px;padding:22px 22px 18px;background:linear-gradient(180deg,rgba(255,255,255,.82),rgba(255,255,255,.62));-webkit-backdrop-filter:blur(16px) saturate(1.25);backdrop-filter:blur(16px) saturate(1.25);border:1px solid rgba(255,255,255,.75);box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 20px 44px -24px rgba(16,30,12,.45);opacity:0;transform:translateY(16px);transition:opacity .8s cubic-bezier(.22,.7,.2,1) .35s,transform 1s cubic-bezier(.22,.7,.2,1) .35s}
 .vwf-root[data-in] .vwf-card{opacity:1;transform:none}
-.vwf-badge{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:rgba(15,20,16,.07);border:1px solid rgba(15,20,16,.08);color:var(--vwf-ink);font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.vwf-badge{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:transparent;border:1px solid white;color:var(--vwf-ink);font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
 .vwf-badge svg{width:14px;height:14px;flex:none}
-.vwf-h{margin:14px 0 0;font-size:30px;line-height:1.12;font-weight:600;letter-spacing:-.025em;color:var(--vwf-text);text-wrap:balance}
+.vwf-h{margin:14px 0 0;font-size:60px;line-height:1.12;font-weight:600;letter-spacing:-.025em;color:var(--vwf-text);text-wrap:balance}
 .vwf-h em{font-family:ui-serif,Georgia,'Times New Roman',serif;font-style:italic;font-weight:500;letter-spacing:0}
-.vwf-p{margin:10px 0 0;font-size:14px;line-height:1.65;color:var(--vwf-muted);max-width:340px}
+.vwf-p{margin:10px 0 0;font-size:14px;line-height:1.65;color:var(--vwf-muted);}
 .vwf-tags{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}
 .vwf-tag{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.72);border:1px solid rgba(229,220,211,.9);color:#202938;font-size:12px;font-weight:500;box-shadow:0 1px 2px rgba(32,41,56,.06)}
 .vwf-tag svg{width:13px;height:13px;flex:none}
@@ -275,7 +275,7 @@ export default function ValeScienceScene({ className }: ValeScienceSceneProps) {
       </div>
 
       <div className="vwf-cardwrap">
-        <div className="vwf-card">
+        <div className="vwf-">
           <div className="vwf-badge">
             <Microscope aria-hidden="true" />
             <span>Platform Belajar IPA Interaktif</span>
@@ -286,7 +286,7 @@ export default function ValeScienceScene({ className }: ValeScienceSceneProps) {
           <p className="vwf-p">
             Pelajari Biologi, Fisika, dan Kimia lewat eksperimen visual dan materi terstruktur.
           </p>
-          <div className="vwf-tags" aria-label="Mata pelajaran">
+          {/* <div className="vwf-tags" aria-label="Mata pelajaran">
             <span className="vwf-tag vwf-tag--bio">
               <Leaf aria-hidden="true" />
               Biologi
@@ -299,7 +299,7 @@ export default function ValeScienceScene({ className }: ValeScienceSceneProps) {
               <Microscope aria-hidden="true" />
               Kimia
             </span>
-          </div>
+          </div> */}
         </div>
       </div>
 
