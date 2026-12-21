@@ -7,7 +7,7 @@ import { StatCards } from "@/components/dashboard/guru/stat-cards"
 
 export default function GuruDashboardPage() {
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <p className="text-sm font-medium text-[#1B6463]">Ringkasan hari ini</p>
@@ -25,18 +25,20 @@ export default function GuruDashboardPage() {
 
       <StatCards />
 
-      <div className="grid gap-6 xl:grid-cols-3">
-        <div className="xl:col-span-2">
+      <div className="grid gap-4 sm:gap-6 xl:grid-cols-3">
+        <div className="min-w-0 xl:col-span-2">
           <PerformanceChart />
         </div>
-        <ClassOverview />
+        <div className="min-w-0">
+          <ClassOverview />
+        </div>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-3">
-        <div className="xl:col-span-2">
+      <div className="grid gap-4 sm:gap-6 xl:grid-cols-3">
+        <div className="min-w-0 xl:col-span-2">
           <AssignmentsTable />
         </div>
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-4 sm:space-y-6">
           <QuickActions />
           <ResearchShareCard />
         </div>

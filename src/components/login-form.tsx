@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 
 import * as React from "react"
 import Link from "next/link"
@@ -12,12 +12,12 @@ import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
 
 type FormErrors = {
-  username?: string
+  email?: string
   password?: string
   form?: string
 }
 
-function isValidusername(value: string) {
+function isValidEmail(value: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
 }
 
@@ -45,12 +45,8 @@ function GoogleIcon({ className }: { className?: string }) {
 }
 
 export function LoginForm({ className }: { className?: string }) {
-<<<<<<< HEAD
-  const [username, setusername] = React.useState("")
-=======
   const router = useRouter()
   const [email, setEmail] = React.useState("")
->>>>>>> 844c21dda4914160fee3b32bb2ad2bf9c5b13b7c
   const [password, setPassword] = React.useState("")
   const [remember, setRemember] = React.useState(false)
   const [showPassword, setShowPassword] = React.useState(false)
@@ -60,12 +56,12 @@ export function LoginForm({ className }: { className?: string }) {
 
   const validate = () => {
     const next: FormErrors = {}
-    const trimmedusername = username.trim()
+    const trimmedEmail = email.trim()
 
-    if (!trimmedusername) {
-      next.username = "username wajib diisi."
-    } else if (!isValidusername(trimmedusername)) {
-      next.username = "Format username belum tepat. Contoh: nama@sekolah.id"
+    if (!trimmedEmail) {
+      next.email = "Email wajib diisi."
+    } else if (!isValidEmail(trimmedEmail)) {
+      next.email = "Format email belum tepat. Contoh: nama@sekolah.id"
     }
 
     if (!password) {
@@ -89,7 +85,7 @@ export function LoginForm({ className }: { className?: string }) {
 
     // Front-end only: simulasi proses masuk.
     await new Promise((resolve) => setTimeout(resolve, 1200))
-    console.log("[login] submit", { username: username.trim(), remember })
+    console.log("[login] submit", { email: email.trim(), remember })
 
     setLoading(false)
     setStatus("Berhasil masuk. Mengalihkan ke dashboard...")
@@ -97,8 +93,8 @@ export function LoginForm({ className }: { className?: string }) {
   }
 
   return (
-    <div className={cn("w-full max-w-[440px]", className)}>
-      <div className="mb-8">
+    <div className={cn("w-full", className)}>
+      <div className="mb-6 sm:mb-8">
         <Link href="/" className="inline-flex items-center gap-3 text-foreground">
           <span className="flex size-10 items-center justify-center rounded-xl bg-[#1B6463] text-white shadow-sm">
             <Sprout className="size-5" aria-hidden="true" />
@@ -110,39 +106,39 @@ export function LoginForm({ className }: { className?: string }) {
         </Link>
       </div>
 
-      <div className="mb-8">
+      <div className="mb-6 sm:mb-8">
         <p className="text-sm font-medium text-[#1B6463]">Selamat datang kembali</p>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[#202938] sm:text-[2rem]">
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-[#202938] sm:mt-3 sm:text-[2rem]">
           Masuk ke Akun
         </h1>
-        <p className="mt-3 text-sm leading-6 text-[#737A80]">
+        <p className="mt-2 text-sm leading-6 text-[#737A80] sm:mt-3">
           Lanjutkan progres belajar IPA kamu hari ini.
         </p>
       </div>
 
-      <form onSubmit={onSubmit} className="space-y-5" noValidate>
+      <form onSubmit={onSubmit} className="space-y-4 sm:space-y-5" noValidate>
         <div className="space-y-2">
-          <Label htmlFor="text" className="text-[#202938]">Username</Label>
+          <Label htmlFor="email" className="text-[#202938]">Email</Label>
           <Input
-            id="username"
-            name="username"
-            type="username"
-            // inputMode="username"
-            autoComplete="username"
-            placeholder="Masukkan username"
-            value={username}
-            aria-invalid={!!errors.username}
-            aria-describedby={errors.username ? "username-error" : undefined}
+            id="email"
+            name="email"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            placeholder="nama@sekolah.id"
+            value={email}
+            aria-invalid={!!errors.email}
+            aria-describedby={errors.email ? "email-error" : undefined}
             onChange={(e) => {
-              setusername(e.target.value)
-              if (errors.username) setErrors((prev) => ({ ...prev, username: undefined }))
+              setEmail(e.target.value)
+              if (errors.email) setErrors((prev) => ({ ...prev, email: undefined }))
             }}
             disabled={loading}
             className="h-11 border-[#E5DCD3] bg-white text-[#202938] placeholder:text-[#737A80] focus-visible:border-[#1B6463] focus-visible:ring-[#1B6463]/20"
           />
-          {errors.username ? (
-            <p id="username-error" role="alert" className="text-sm text-[#DC1E4C]">
-              {errors.username}
+          {errors.email ? (
+            <p id="email-error" role="alert" className="text-sm text-[#DC1E4C]">
+              {errors.email}
             </p>
           ) : null}
         </div>
@@ -237,10 +233,10 @@ export function LoginForm({ className }: { className?: string }) {
         </Button>
       </form>
 
-      <div className="my-6 flex items-center gap-4">
-        <div className="h-px flex-1 bg-[#E5DCD3]" />
-        <span className="text-xs text-[#737A80]">atau masuk dengan</span>
-        <div className="h-px flex-1 bg-[#E5DCD3]" />
+      <div className="my-5 flex items-center gap-3 sm:my-6 sm:gap-4">
+        <div className="h-px min-w-0 flex-1 bg-[#E5DCD3]" />
+        <span className="shrink-0 text-xs text-[#737A80]">atau masuk dengan</span>
+        <div className="h-px min-w-0 flex-1 bg-[#E5DCD3]" />
       </div>
 
       <Button
@@ -254,7 +250,7 @@ export function LoginForm({ className }: { className?: string }) {
         Lanjutkan dengan Google
       </Button>
 
-      <p className="mt-8 text-center text-sm text-[#737A80]">
+      <p className="mt-6 text-center text-sm text-[#737A80] sm:mt-8">
         Belum punya akun?{" "}
         <Link href="#" className="font-medium text-[#316DE1] underline-offset-4 hover:underline">
           Daftar sekarang

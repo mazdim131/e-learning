@@ -1,4 +1,4 @@
-import { ArrowUpRight, Clock } from "lucide-react"
+﻿import { ArrowUpRight, Clock } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
@@ -84,26 +84,73 @@ export function AssignmentsTable() {
         </button>
       </div>
 
-      <div className="overflow-x-auto">
-        <table className="min-w-[720px] w-full text-sm">
+      {/* Mobile cards */}
+      <div className="divide-y divide-[#EFE8DD] md:hidden">
+        {ASSIGNMENTS.map((item) => (
+          <div key={item.id} className="space-y-3 px-4 py-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-sm font-medium leading-6 text-[#202938]">{item.title}</p>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <span
+                    className={cn(
+                      "inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset",
+                      subjectStyles[item.subject]
+                    )}
+                  >
+                    {item.subject}
+                  </span>
+                  <span className="text-xs text-[#737A80]">Kelas {item.className}</span>
+                </div>
+              </div>
+              <span
+                className={cn(
+                  "inline-flex shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold",
+                  statusStyles[item.status]
+                )}
+              >
+                {item.status}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 rounded-xl bg-[#FAF8F4] px-3 py-2.5">
+              <div>
+                <p className="text-[11px] font-medium tracking-wide text-[#737A80] uppercase">Terkumpul</p>
+                <p className="mt-1 text-sm font-medium text-[#202938]">{item.submitted}</p>
+              </div>
+              <div>
+                <p className="text-[11px] font-medium tracking-wide text-[#737A80] uppercase">Deadline</p>
+                <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-[#202938]">
+                  <Clock className="size-3.5 shrink-0 text-[#737A80]" />
+                  <span className="whitespace-nowrap">{item.due}</span>
+                </p>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Desktop table */}
+      <div className="hidden overflow-x-auto md:block">
+        <table className="min-w-full w-full text-sm">
           <thead>
             <tr className="border-b border-[#E5DCD3] text-left text-xs font-semibold tracking-[0.04em] text-[#737A80] uppercase">
-              <th className="whitespace-nowrap px-4 py-3 sm:px-5">Tugas</th>
-              <th className="whitespace-nowrap px-4 py-3 sm:px-5">Kelas</th>
-              <th className="whitespace-nowrap px-4 py-3 sm:px-5">Mapel</th>
-              <th className="whitespace-nowrap px-4 py-3 sm:px-5">Terkumpul</th>
-              <th className="whitespace-nowrap px-4 py-3 sm:px-5">Deadline</th>
-              <th className="whitespace-nowrap px-4 py-3 sm:px-5">Status</th>
+              <th className="whitespace-nowrap px-5 py-3">Tugas</th>
+              <th className="whitespace-nowrap px-5 py-3">Kelas</th>
+              <th className="whitespace-nowrap px-5 py-3">Mapel</th>
+              <th className="whitespace-nowrap px-5 py-3">Terkumpul</th>
+              <th className="whitespace-nowrap px-5 py-3">Deadline</th>
+              <th className="whitespace-nowrap px-5 py-3">Status</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#EFE8DD]">
             {ASSIGNMENTS.map((item) => (
               <tr key={item.id} className="hover:bg-[#FAF8F4]/70">
-                <td className="px-4 py-4 sm:px-5">
+                <td className="px-5 py-4">
                   <p className="font-medium text-[#202938]">{item.title}</p>
                 </td>
                 <td className="px-5 py-4 text-[#737A80]">{item.className}</td>
-                <td className="px-4 py-4 sm:px-5">
+                <td className="px-5 py-4">
                   <span
                     className={cn(
                       "inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset",
@@ -114,13 +161,13 @@ export function AssignmentsTable() {
                   </span>
                 </td>
                 <td className="px-5 py-4 text-[#202938]">{item.submitted}</td>
-                <td className="px-4 py-4 sm:px-5">
+                <td className="px-5 py-4">
                   <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[#737A80]">
                     <Clock className="size-3.5 shrink-0" />
                     {item.due}
                   </span>
                 </td>
-                <td className="px-4 py-4 sm:px-5">
+                <td className="px-5 py-4">
                   <span
                     className={cn(
                       "inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold",

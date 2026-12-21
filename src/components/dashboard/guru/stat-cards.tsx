@@ -83,7 +83,7 @@ const toneStyles: Record<
 
 export function StatCards() {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
       {STATS.map((stat) => {
         const Icon = stat.icon
         const tone = toneStyles[stat.tone]

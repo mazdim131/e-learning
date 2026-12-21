@@ -15,8 +15,6 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "EduGuru | Platform Belajar IPA",
-  description:
-    "Platform belajar IPA interaktif untuk Biologi, Fisika, dan Kimia.",
 };
 
 export const viewport: Viewport = {

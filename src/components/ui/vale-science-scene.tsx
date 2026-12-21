@@ -276,10 +276,6 @@ export default function ValeScienceScene({ className }: ValeScienceSceneProps) {
 
       <div className="vwf-cardwrap">
         <div className="vwf-">
-          <div className="vwf-badge">
-            <Microscope aria-hidden="true" />
-            <span>Platform Belajar IPA Interaktif</span>
-          </div>
           <h2 className="vwf-h">
             Jelajahi Alam, <em>Pahami Sains.</em>
           </h2>
