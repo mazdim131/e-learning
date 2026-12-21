@@ -1,34 +1,34 @@
 @import "tailwindcss";
 
 :root {
-  /* SainsHub / IPA palette */
-  --background: #f7f2e9; /* Warm Cream / Ivory */
-  --foreground: #202938; /* Deep Slate Navy */
-  --card: #ffffff; /* Pure White */
-  --card-foreground: #202938;
-  --popover: #ffffff;
-  --popover-foreground: #202938;
-  --primary: #1b6463; /* Deep Forest Teal */
-  --primary-foreground: #ffffff;
-  --secondary: #efe8dd;
-  --secondary-foreground: #202938;
-  --muted: #efe8dd;
-  --muted-foreground: #737a80; /* Muted Cool Slate */
-  --accent: #e6f2f1; /* soft teal tint */
-  --accent-foreground: #202938;
-  --destructive: #dc1e4c; /* Crimson Rose */
-  --destructive-foreground: #ffffff;
-  --border: #e5dcd3; /* Warm Sand */
-  --input: #e5dcd3; /* Warm Sand */
-  --ring: #1b6463; /* Deep Forest Teal */
-  --radius: 0.625rem;
+  /* Calm Focus Lab palette */
+  --background: #FAF8F4; /* Canvas */
+  --foreground: #1F2937; /* Teks Utama */
+  --card: #FFFFFF; /* Permukaan */
+  --card-foreground: #1F2937;
+  --popover: #FFFFFF;
+  --popover-foreground: #1F2937;
+  --primary: #0F766E; /* Teal */
+  --primary-foreground: #FFFFFF;
+  --secondary: #F3EFE6; /* Header Tabel / Badge Netral */
+  --secondary-foreground: #1F2937;
+  --muted: #F3EFE6;
+  --muted-foreground: #6B7280; /* Teks Sekunder */
+  --accent: #F0FDFA; /* Active Tint */
+  --accent-foreground: #0F766E;
+  --destructive: #E11D48; /* Status Ditutup */
+  --destructive-foreground: #FFFFFF;
+  --border: #E7E2D9; /* Border */
+  --input: #E7E2D9;
+  --ring: #0F766E;
+  --radius: 0.75rem;
 
   /* Brand accents */
-  --color-brand-hover: #2c735d; /* Emerald Pine */
-  --color-bio: #1f994d; /* Fresh Leaf Green */
-  --color-physics: #d4820c; /* Warm Amber Ochre */
-  --color-chem: #316de1; /* Science Cobalt Blue */
-  --color-mist: #98ccd0; /* Soft Mist Aqua */
+  --color-brand-hover: #115E59; /* Teal hover */
+  --color-bio: #16A34A; /* Status Dibuka */
+  --color-physics: #D4820C; /* Warm Amber */
+  --color-chem: #316DE1; /* Science Blue */
+  --color-mist: #98CCD0; /* Soft Mist Aqua */
 }
 
 @theme inline {
@@ -55,8 +55,9 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter);
+  --font-mono: var(--font-jetbrains-mono);
+  --font-heading: var(--font-plus-jakarta);
 }
 
 @layer base {
@@ -65,5 +66,8 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
   }
 }

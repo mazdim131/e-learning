@@ -4,13 +4,12 @@ import * as React from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
-  BookOpen,
+  ClipboardCheck,
+  Database,
   FlaskConical,
-  GraduationCap,
   LayoutDashboard,
   LogOut,
-  Share2,
-  Users,
+  SlidersHorizontal,
   X,
 } from "lucide-react"
 
@@ -20,22 +19,27 @@ import { GuruTopbar } from "@/components/dashboard/guru/topbar"
 import { ROLE_LABELS } from "@/lib/rbac"
 import { cn } from "@/lib/utils"
 
-const MOBILE_NAV = [
-  { label: "Dashboard", href: "/guru/dashboard", icon: LayoutDashboard },
-  { label: "Kelas & Siswa", href: "/guru/kelas", icon: Users },
-  { label: "Modul & Materi", href: "/guru/modul", icon: BookOpen },
-  { label: "Tugas & Praktikum", href: "/guru/tugas", icon: FlaskConical },
-  { label: "Analitik Siswa", href: "/guru/analitik", icon: GraduationCap },
-  { label: "Berbagi Data Riset", href: "/guru/riset", icon: Share2 },
-]
+type NavItem = {
+  label: string
+  href: string
+  icon: React.ComponentType<{ className?: string }>
+  hidden?: boolean
+}
 
 function getTitle(pathname: string) {
-  if (pathname.startsWith("/guru/modul")) return { title: "Modul & Materi", subtitle: "Kelola materi pembelajaran IPA." }
-  if (pathname.startsWith("/guru/kelas")) return { title: "Kelas & Siswa", subtitle: "Pantau kelas dan perkembangan siswa." }
-  if (pathname.startsWith("/guru/tugas")) return { title: "Tugas & Praktikum", subtitle: "Kelola tugas, praktikum, dan penilaian." }
-  if (pathname.startsWith("/guru/analitik")) return { title: "Analitik Siswa", subtitle: "Lihat performa belajar IPA siswa." }
-  if (pathname.startsWith("/guru/riset")) return { title: "Berbagi Data Riset", subtitle: "Atur akses dataset anonim untuk peneliti." }
-  return { title: "Dashboard Guru", subtitle: "Selamat datang kembali, Pak Ikbal. Berikut ringkasan kelas IPA hari ini." }
+  if (pathname.startsWith("/guru/kelas"))
+    return { title: "Kelas & Sesi", subtitle: "Atur akses sesi pembelajaran, paket soal Ennis, akun murid, dan persetujuan etika riset." }
+  if (pathname.startsWith("/guru/tes-ennis"))
+    return { title: "Tes Ennis", subtitle: "Kelola instrumen dan hasil tes berpikir kritis Ennis." }
+  if (pathname.startsWith("/guru/riset"))
+    return { title: "Ekspor & Pengaturan", subtitle: "Kelola ekspor data dan pengaturan penelitian." }
+  if (pathname.startsWith("/guru/modul"))
+    return { title: "Modul & Materi", subtitle: "Kelola materi pembelajaran IPA." }
+  if (pathname.startsWith("/guru/tugas"))
+    return { title: "Tugas & Praktikum", subtitle: "Kelola tugas, praktikum, dan penilaian." }
+  if (pathname.startsWith("/guru/analitik"))
+    return { title: "Analitik Siswa", subtitle: "Lihat performa belajar IPA siswa." }
+  return { title: "Pemantauan", subtitle: "Pantau progres pembelajaran dan aktivitas kelas." }
 }
 
 export function GuruShell({ children }: { children: React.ReactNode }) {
@@ -50,6 +54,17 @@ export function GuruShell({ children }: { children: React.ReactNode }) {
     if (mobileOpen) setMobileOpen(false)
   }
 
+  const navItems: NavItem[] = [
+    { label: "Pemantauan", href: "/guru/dashboard", icon: LayoutDashboard },
+    { label: "Kelas & Sesi", href: "/guru/kelas", icon: SlidersHorizontal },
+    { label: "Tes Ennis", href: "/guru/tes-ennis", icon: ClipboardCheck },
+    { label: "Ekspor & Pengaturan", href: "/guru/riset", icon: Database, hidden: role === "guru" },
+  ]
+
+  const rolePill = role === "peneliti" ? "PENELITI" : role === "guru" ? "GURU" : "MURID"
+  const profileName = "Winda Ismi, S.Pd."
+  const profileSubtitle = role === "peneliti" ? "Peneliti & Guru" : ROLE_LABELS[role]
+
   return (
     <div className="min-h-screen bg-[#FAF8F4]">
       <div className="flex min-h-screen">
@@ -61,64 +76,79 @@ export function GuruShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               aria-label="Tutup menu"
-              className="absolute inset-0 bg-[#202938]/30"
+              className="absolute inset-0 bg-[#1F2937]/30"
               onClick={() => setMobileOpen(false)}
             />
-            <div className="absolute inset-y-0 left-0 flex w-[290px] max-w-[85vw] flex-col border-r border-[#E5DCD3] bg-white shadow-xl">
-              <div className="flex items-center justify-between px-5 py-5">
+            <div className="absolute inset-y-0 left-0 flex w-[290px] max-w-[85vw] flex-col border-r border-[#E7E2D9] bg-[#FFFFFF] shadow-xl">
+              <div className="flex items-center justify-between border-b border-[#E7E2D9] p-5">
                 <div className="flex items-center gap-3">
-                  <div className="flex size-10 items-center justify-center rounded-xl bg-[#1B6463] text-white shadow-sm">
-                    <span className="text-sm font-bold tracking-tight">EG</span>
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0F766E] text-white">
+                    <FlaskConical className="size-5" aria-hidden="true" />
                   </div>
                   <div>
-                    <p className="text-[15px] font-semibold tracking-tight text-[#202938]">EduGuru</p>
-                    <p className="text-xs text-[#737A80]">Platform Belajar IPA</p>
+                    <p className="text-[15px] font-bold leading-tight text-[#1F2937]">SMP Islam Binakheir</p>
+                    <p className="mt-0.5 text-xs text-[#6B7280]">Calm Focus Lab • IX</p>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setMobileOpen(false)}
-                  className="inline-flex size-9 items-center justify-center rounded-lg border border-[#E5DCD3] text-[#737A80]"
+                  className="inline-flex size-9 items-center justify-center rounded-lg border border-[#E7E2D9] text-[#6B7280]"
                   aria-label="Tutup"
                 >
                   <X className="size-4" />
                 </button>
               </div>
-              <nav className="flex-1 space-y-1 overflow-y-auto px-4 pb-4">
-                {MOBILE_NAV.map((item) => {
-                  const Icon = item.icon
-                  const active =
-                    pathname === item.href ||
-                    (item.href !== "/guru/dashboard" && pathname.startsWith(item.href))
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      className={cn(
-                        "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium",
-                        active ? "bg-[#F0FDFA] text-[#1B6463]" : "text-[#737A80] hover:bg-[#FAF8F4]"
-                      )}
-                    >
-                      <Icon className="size-[18px]" />
-                      {item.label}
-                    </Link>
-                  )
-                })}
-              </nav>
-              <div className="mt-auto border-t border-[#E5DCD3] p-4">
+
+              <div className="flex-1 overflow-y-auto p-4">
+                <p className="mb-3 px-2 text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
+                  Menu Utama
+                </p>
+                <nav className="space-y-1.5">
+                  {navItems
+                    .filter((item) => !item.hidden)
+                    .map((item) => {
+                      const Icon = item.icon
+                      const active =
+                        pathname === item.href ||
+                        (item.href !== "/guru/dashboard" && pathname.startsWith(item.href))
+                      return (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          className={cn(
+                            "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors",
+                            active
+                              ? "border border-[#CCFBF1] bg-[#F0FDFA] font-semibold text-[#0F766E]"
+                              : "border border-transparent text-[#6B7280] hover:bg-[#FAF8F4]"
+                          )}
+                        >
+                          <Icon className="size-[18px]" />
+                          <span>{item.label}</span>
+                        </Link>
+                      )
+                    })}
+                </nav>
+              </div>
+
+              <div className="space-y-3 border-t border-[#E7E2D9] p-4">
+                <div className="flex items-center justify-between rounded-xl border border-[#E7E2D9] bg-[#FFFFFF] px-3 py-2">
+                  <span className="text-xs text-[#6B7280]">Peran</span>
+                  <span className="rounded-full bg-[#F0FDFA] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[#0F766E]">
+                    {rolePill}
+                  </span>
+                </div>
                 <div className="flex items-center gap-3">
-                  <div className="flex size-9 items-center justify-center rounded-full bg-[#1B6463]/10 text-sm font-semibold text-[#1B6463]">
-                    PI
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0F766E] text-xs font-bold text-white">
+                    WI
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-[#202938]">Pak Ikbal</p>
-                    <span className="inline-flex rounded-full bg-[#F0FDFA] px-2 py-0.5 text-[10px] font-semibold text-[#1B6463] ring-1 ring-[#1B6463]/15">
-                      {ROLE_LABELS[role]}
-                    </span>
+                    <p className="truncate text-sm font-semibold text-[#1F2937]">{profileName}</p>
+                    <p className="truncate text-xs text-[#6B7280]">{profileSubtitle}</p>
                   </div>
                   <Link
                     href="/login"
-                    className="inline-flex size-8 items-center justify-center rounded-lg text-[#737A80] hover:bg-[#FAF8F4] hover:text-[#DC1E4C]"
+                    className="inline-flex size-8 items-center justify-center rounded-lg text-[#6B7280] hover:bg-[#FAF8F4] hover:text-[#1F2937]"
                     aria-label="Keluar"
                   >
                     <LogOut className="size-4" />
@@ -131,7 +161,7 @@ export function GuruShell({ children }: { children: React.ReactNode }) {
 
         <div className="flex min-w-0 flex-1 flex-col">
           <GuruTopbar title={title} subtitle={subtitle} onMenuClick={() => setMobileOpen(true)} />
-          <main className="flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-6">{children}</main>
+          <main className="flex-1 px-4 py-5 sm:px-6 lg:p-8">{children}</main>
         </div>
       </div>
     </div>

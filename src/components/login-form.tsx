@@ -17,8 +17,8 @@ type FormErrors = {
   form?: string
 }
 
-function isValidusername(value: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
+function isValidUsername(value: string) {
+  return value.trim().length >= 3
 }
 
 function GoogleIcon({ className }: { className?: string }) {
@@ -45,12 +45,8 @@ function GoogleIcon({ className }: { className?: string }) {
 }
 
 export function LoginForm({ className }: { className?: string }) {
-<<<<<<< HEAD
-  const [username, setusername] = React.useState("")
-=======
   const router = useRouter()
-  const [email, setEmail] = React.useState("")
->>>>>>> 844c21dda4914160fee3b32bb2ad2bf9c5b13b7c
+  const [username, setUsername] = React.useState("")
   const [password, setPassword] = React.useState("")
   const [remember, setRemember] = React.useState(false)
   const [showPassword, setShowPassword] = React.useState(false)
@@ -60,12 +56,12 @@ export function LoginForm({ className }: { className?: string }) {
 
   const validate = () => {
     const next: FormErrors = {}
-    const trimmedusername = username.trim()
+    const trimmedUsername = username.trim()
 
-    if (!trimmedusername) {
-      next.username = "username wajib diisi."
-    } else if (!isValidusername(trimmedusername)) {
-      next.username = "Format username belum tepat. Contoh: nama@sekolah.id"
+    if (!trimmedUsername) {
+      next.username = "Username wajib diisi."
+    } else if (!isValidUsername(trimmedUsername)) {
+      next.username = "Username minimal 3 karakter."
     }
 
     if (!password) {
@@ -122,19 +118,18 @@ export function LoginForm({ className }: { className?: string }) {
 
       <form onSubmit={onSubmit} className="space-y-5" noValidate>
         <div className="space-y-2">
-          <Label htmlFor="text" className="text-[#202938]">Username</Label>
+          <Label htmlFor="username" className="text-[#202938]">Username</Label>
           <Input
             id="username"
             name="username"
-            type="username"
-            // inputMode="username"
+            type="text"
             autoComplete="username"
             placeholder="Masukkan username"
             value={username}
             aria-invalid={!!errors.username}
             aria-describedby={errors.username ? "username-error" : undefined}
             onChange={(e) => {
-              setusername(e.target.value)
+              setUsername(e.target.value)
               if (errors.username) setErrors((prev) => ({ ...prev, username: undefined }))
             }}
             disabled={loading}
