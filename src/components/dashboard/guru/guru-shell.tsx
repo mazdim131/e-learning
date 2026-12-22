@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils"
 
 const MOBILE_NAV = [
   { label: "Dashboard", href: "/guru/dashboard", icon: LayoutDashboard },
-  { label: "Kelas & Siswa", href: "/guru/kelas", icon: Users },
+  { label: "Kelas & Sesi", href: "/guru/kelas-sesi", icon: Users },
   { label: "Modul & Materi", href: "/guru/modul", icon: BookOpen },
   { label: "Tugas & Praktikum", href: "/guru/tugas", icon: FlaskConical },
   { label: "Analitik Siswa", href: "/guru/analitik", icon: GraduationCap },
@@ -30,6 +30,7 @@ const MOBILE_NAV = [
 ]
 
 function getTitle(pathname: string) {
+  if (pathname.startsWith("/guru/kelas-sesi")) return { title: "Kelas & Sesi", subtitle: "Kelola daftar kelas IPA dan sesi pembelajaran aktif." }
   if (pathname.startsWith("/guru/modul")) return { title: "Modul & Materi", subtitle: "Kelola materi pembelajaran IPA." }
   if (pathname.startsWith("/guru/kelas")) return { title: "Kelas & Siswa", subtitle: "Pantau kelas dan perkembangan siswa." }
   if (pathname.startsWith("/guru/tugas")) return { title: "Tugas & Praktikum", subtitle: "Kelola tugas, praktikum, dan penilaian." }

@@ -27,7 +27,7 @@ type NavItem = {
 
 const GURU_NAV: NavItem[] = [
   { label: "Dashboard", href: "/guru/dashboard", icon: LayoutDashboard },
-  { label: "Kelas & Siswa", href: "/guru/kelas", icon: Users, badge: "4" },
+  { label: "Kelas & Sesi", href: "/guru/kelas-sesi", icon: Users, badge: "6" },
   { label: "Modul & Materi", href: "/guru/modul", icon: BookOpen },
   { label: "Tugas & Praktikum", href: "/guru/tugas", icon: FlaskConical, badge: "8" },
   { label: "Analitik Siswa", href: "/guru/analitik", icon: GraduationCap },
