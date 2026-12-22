@@ -74,6 +74,11 @@ export async function proxy(request: NextRequest) {
   const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
   const role = await readRoleFromToken(token);
 
+  if (pathname === "/") {
+    if (role) return NextResponse.redirect(new URL(ROLE_HOME[role] ?? "/login", request.url));
+    return NextResponse.redirect(new URL("/login", request.url));
+  }
+
   const isProtected =
     pathname === "/guru" ||
     pathname.startsWith("/guru/") ||
@@ -115,5 +120,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/guru/:path*", "/murid/:path*", "/peneliti/:path*", "/login"],
+  matcher: ["/", "/guru/:path*", "/murid/:path*", "/peneliti/:path*", "/login"],
 };
