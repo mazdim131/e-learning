@@ -6,7 +6,7 @@ const SESSION_COOKIE_NAME = "eduguru_session";
 const ROLE_HOME: Record<string, string> = {
   guru: "/guru/dashboard",
   murid: "/murid/dashboard",
-  peneliti: "/peneliti/dashboard",
+  // peneliti: "/peneliti/dashboard", nanti di pikirkan lagi
 };
 
 function base64urlToBytes(input: string): Uint8Array {
@@ -62,7 +62,7 @@ async function readRoleFromToken(token: string | undefined): Promise<string | nu
     const parsed = JSON.parse(base64urlDecode(body)) as { role?: string; exp?: number };
     if (!parsed?.role || !parsed?.exp) return null;
     if (parsed.exp < Math.floor(Date.now() / 1000)) return null;
-    if (!["guru", "murid", "peneliti"].includes(parsed.role)) return null;
+    if (!["guru", "murid"].includes(parsed.role)) return null;
     return parsed.role;
   } catch {
     return null;
@@ -74,13 +74,18 @@ export async function proxy(request: NextRequest) {
   const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
   const role = await readRoleFromToken(token);
 
+  if (pathname === "/") {
+    if (role) return NextResponse.redirect(new URL(ROLE_HOME[role] ?? "/login", request.url));
+    return NextResponse.redirect(new URL("/login", request.url));
+  }
+
   const isProtected =
     pathname === "/guru" ||
     pathname.startsWith("/guru/") ||
     pathname === "/murid" ||
-    pathname.startsWith("/murid/") ||
-    pathname === "/peneliti" ||
-    pathname.startsWith("/peneliti/");
+    pathname.startsWith("/murid/");
+    // pathname === "/peneliti" ||
+    // pathname.startsWith("/peneliti/");
 
   const isLogin = pathname === "/login" || pathname.startsWith("/login/");
 
@@ -115,5 +120,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/guru/:path*", "/murid/:path*", "/peneliti/:path*", "/login"],
+  matcher: ["/", "/guru/:path*", "/murid/:path*", "/peneliti/:path*", "/login"],
 };
