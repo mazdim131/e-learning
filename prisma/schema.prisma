@@ -1,0 +1,241 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model School {
+  id                  BigInt                 @id @default(autoincrement())
+  name                String                 @db.VarChar(150)
+  address             String?
+  createdAt           DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime               @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  users               User[]
+  educationLevels     SchoolEducationLevel[]
+  modules             Module[]
+
+  @@map("schools")
+}
+
+model User {
+  id              BigInt   @id @default(autoincrement())
+  authUserId      String?  @unique @map("auth_user_id") @db.Uuid
+  schoolId        BigInt?  @map("school_id")
+  fullName        String   @map("full_name") @db.VarChar(150)
+  loginId         String   @unique @map("login_id") @db.VarChar(100)
+  pinHash         String   @map("pin_hash") @db.VarChar(255)
+  role            String
+  permissionLevel String   @default("standard") @map("permission_level")
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  school            School?       @relation(fields: [schoolId], references: [id], onDelete: SetNull)
+  taughtClasses     Class[]       @relation("TeacherClasses")
+  classMemberships  ClassMember[]
+  modules           Module[]            @relation("ModuleOwner")
+  uploadedResources Resource[]          @relation("ResourceUploader")
+  assessments       Assessment[]        @relation("AssessmentOpener")
+  attempts          AssessmentAttempt[] @relation("StudentAttempts")
+
+  @@index([schoolId])
+  @@map("users")
+}
+
+model EducationLevel {
+  id          BigInt                 @id @default(autoincrement())
+  code        String                 @unique @db.VarChar(30)
+  name        String                 @db.VarChar(100)
+  gradeLevels GradeLevel[]
+  schools     SchoolEducationLevel[]
+  subjects    Subject[]
+
+  @@map("education_levels")
+}
+
+model SchoolEducationLevel {
+  id               BigInt         @id @default(autoincrement())
+  schoolId         BigInt         @map("school_id")
+  educationLevelId BigInt         @map("education_level_id")
+  school           School         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  educationLevel   EducationLevel @relation(fields: [educationLevelId], references: [id])
+  classes          Class[]
+
+  @@unique([schoolId, educationLevelId])
+  @@index([educationLevelId], map: "idx_sel_education_level")
+  @@map("school_education_levels")
+}
+
+model GradeLevel {
+  id               BigInt         @id @default(autoincrement())
+  educationLevelId BigInt         @map("education_level_id")
+  gradeNumber      Int            @map("grade_number")
+  name             String         @db.VarChar(50)
+  educationLevel   EducationLevel @relation(fields: [educationLevelId], references: [id])
+  classes          Class[]
+
+  @@unique([educationLevelId, gradeNumber])
+  @@index([educationLevelId])
+  @@map("grade_levels")
+}
+
+model Class {
+  id                     BigInt               @id @default(autoincrement())
+  schoolEducationLevelId BigInt               @map("school_education_level_id")
+  gradeLevelId           BigInt               @map("grade_level_id")
+  teacherId              BigInt?              @map("teacher_id")
+  name                   String               @db.VarChar(100)
+  academicYear           String?              @map("academic_year") @db.VarChar(20)
+  createdAt              DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  schoolEducationLevel SchoolEducationLevel @relation(fields: [schoolEducationLevelId], references: [id])
+  gradeLevel           GradeLevel           @relation(fields: [gradeLevelId], references: [id])
+  teacher              User?                @relation("TeacherClasses", fields: [teacherId], references: [id], onDelete: SetNull)
+  members              ClassMember[]
+
+  @@index([schoolEducationLevelId], map: "idx_classes_sel")
+  @@index([gradeLevelId])
+  @@index([teacherId])
+  @@map("classes")
+}
+
+model ClassMember {
+  id        BigInt   @id @default(autoincrement())
+  classId   BigInt   @map("class_id")
+  studentId BigInt   @map("student_id")
+  joinedAt  DateTime @default(now()) @map("joined_at") @db.Timestamptz(6)
+
+  class   Class @relation(fields: [classId], references: [id], onDelete: Cascade)
+  student User  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([classId, studentId])
+  @@index([studentId])
+  @@map("class_members")
+}
+
+
+model Subject {
+  id               BigInt         @id @default(autoincrement())
+  educationLevelId BigInt         @map("education_level_id")
+  name             String         @db.VarChar(100)
+  code             String?        @db.VarChar(30)
+  educationLevel   EducationLevel @relation(fields: [educationLevelId], references: [id])
+  modules          Module[]
+
+  @@index([educationLevelId])
+  @@map("subjects")
+}
+
+model Module {
+  id          BigInt    @id @default(autoincrement())
+  schoolId    BigInt?   @map("school_id")
+  ownerId     BigInt    @map("owner_id")
+  subjectId   BigInt?   @map("subject_id")
+  title       String    @db.VarChar(200)
+  description String?
+  status      String    @default("draft")
+  visibility  String    @default("private")
+  version     Int       @default(1)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  school    School?    @relation(fields: [schoolId], references: [id], onDelete: SetNull)
+  owner     User       @relation("ModuleOwner", fields: [ownerId], references: [id])
+  subject   Subject?   @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  resources Resource[]
+  assessments Assessment[]
+
+  @@index([schoolId])
+  @@index([ownerId])
+  @@index([subjectId])
+  @@map("modules")
+}
+
+model Resource {
+  id          BigInt   @id @default(autoincrement())
+  moduleId    BigInt   @map("module_id")
+  uploadedBy  BigInt?  @map("uploaded_by")
+  kind        String?  @db.VarChar(50)
+  title       String?  @db.VarChar(200)
+  fileName    String?  @map("file_name") @db.VarChar(255)
+  storagePath String?  @map("storage_path")
+  mimeType    String?  @map("mime_type") @db.VarChar(100)
+  fileSize    BigInt?  @map("file_size")
+  metadata    Json?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  module   Module @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  uploader User?  @relation("ResourceUploader", fields: [uploadedBy], references: [id], onDelete: SetNull)
+
+  @@index([moduleId])
+  @@index([uploadedBy])
+  @@map("resources")
+}
+
+model Assessment {
+  id        BigInt    @id @default(autoincrement())
+  moduleId  BigInt    @map("module_id")
+  openedBy  BigInt    @map("opened_by")
+  type      String?   @db.VarChar(50)
+  phase     String?
+  status    String    @default("draft")
+  openedAt  DateTime? @map("opened_at") @db.Timestamptz(6)
+  closedAt  DateTime? @map("closed_at") @db.Timestamptz(6)
+
+  module   Module              @relation(fields: [moduleId], references: [id])
+  opener   User                @relation("AssessmentOpener", fields: [openedBy], references: [id])
+  items    AssessmentItem[]
+  attempts AssessmentAttempt[]
+
+  @@index([moduleId])
+  @@map("assessments")
+}
+
+model EnnisIndicator {
+  id          BigInt  @id @default(autoincrement())
+  groupNo     Int     @map("group_no")
+  code        Int
+  name        String  @db.VarChar(150)
+  description String?
+  items       AssessmentItem[]
+
+  @@map("ennis_indicators")
+}
+
+model AssessmentItem {
+  id           BigInt   @id @default(autoincrement())
+  assessmentId BigInt   @map("assessment_id")
+  indicatorId  BigInt?  @map("indicator_id")
+  question     String
+  questionType String   @default("essay") @map("question_type") @db.VarChar(30)
+  options      Json?
+  rubric       Json?
+  orderNo      Int      @map("order_no")
+
+  assessment Assessment      @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  indicator  EnnisIndicator? @relation(fields: [indicatorId], references: [id], onDelete: SetNull)
+
+  @@index([assessmentId])
+  @@map("assessment_items")
+}
+
+model AssessmentAttempt {
+  id               BigInt    @id @default(autoincrement())
+  assessmentId     BigInt    @map("assessment_id")
+  studentId        BigInt    @map("student_id")
+  attemptNo        Int       @default(1) @map("attempt_no")
+  answers          Json?
+  scoreByIndicator Json?     @map("score_by_indicator")
+  totalScore       Decimal?  @map("total_score") @db.Decimal(8, 2)
+  startedAt        DateTime? @map("started_at") @db.Timestamptz(6)
+  submittedAt      DateTime? @map("submitted_at") @db.Timestamptz(6)
+
+  assessment Assessment @relation(fields: [assessmentId], references: [id])
+  student    User       @relation("StudentAttempts", fields: [studentId], references: [id])
+
+  @@unique([assessmentId, studentId, attemptNo])
+  @@index([studentId])
+  @@map("assessment_attempts")
+}

@@ -14,7 +14,7 @@ export type Permission =
   | "view:research-instruments"
 
 export const ROLE_LABELS: Record<UserRole, string> = {
-  guru: "Guru IPA",
+  guru: "Guru",
   murid: "Murid",
   peneliti: "Peneliti",
 }

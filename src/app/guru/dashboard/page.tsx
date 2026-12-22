@@ -2,8 +2,11 @@ import { AssignmentsTable } from "@/components/dashboard/guru/assignments-table"
 import { ClassOverview } from "@/components/dashboard/guru/class-overview"
 import { PerformanceChart } from "@/components/dashboard/guru/performance-chart"
 import { QuickActions } from "@/components/dashboard/guru/quick-actions"
-import { ResearchShareCard } from "@/components/dashboard/guru/research-share-card"
+// import { ResearchShareCard } from "@/components/dashboard/guru/research-share-card"
 import { StatCards } from "@/components/dashboard/guru/stat-cards"
+import { ViolationMonitor } from "@/components/dashboard/guru/violation-monitor"
+
+export const instant = false
 
 export default function GuruDashboardPage() {
   return (
@@ -18,9 +21,9 @@ export default function GuruDashboardPage() {
             Lihat progres kelas, nilai siswa, dan tugas yang perlu ditindaklanjuti.
           </p>
         </div>
-        <div className="inline-flex w-fit shrink-0 items-center self-start rounded-xl border border-[#E5DCD3] bg-white px-3 py-2 text-xs text-[#737A80] sm:text-sm">
+        {/* <div className="inline-flex w-fit shrink-0 items-center self-start rounded-xl border border-[#E5DCD3] bg-white px-3 py-2 text-xs text-[#737A80] sm:text-sm">
           Semester Genap · 2025/2026
-        </div>
+        </div> */}
       </div>
 
       <StatCards />
@@ -40,9 +43,11 @@ export default function GuruDashboardPage() {
         </div>
         <div className="min-w-0 space-y-4 sm:space-y-6">
           <QuickActions />
-          <ResearchShareCard />
+          {/* <ResearchShareCard /> */}
         </div>
       </div>
+
+      <ViolationMonitor />
     </div>
   )
 }

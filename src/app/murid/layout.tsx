@@ -1,5 +1,22 @@
-import { RoleGuard } from "@/components/auth/role-guard"
+import { requireRole } from "@/lib/auth/server";
+import { RoleProvider } from "@/components/auth/role-context";
 
-export default function MuridLayout({ children }: { children: React.ReactNode }) {
-  return <RoleGuard allowedRoles={["murid"]}>{children}</RoleGuard>
+export const instant = false;
+
+export default async function MuridLayout({ children }: { children: React.ReactNode }) {
+  const user = await requireRole(["murid"]);
+
+  return (
+    <RoleProvider
+      initialRole="murid"
+      initialUser={{
+        id: user.id.toString(),
+        fullName: user.fullName,
+        loginId: user.loginId,
+        role: user.role,
+      }}
+    >
+      {children}
+    </RoleProvider>
+  );
 }

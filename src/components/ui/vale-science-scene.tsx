@@ -71,15 +71,15 @@ const CSS = `
 @keyframes vwf-sway{from{transform:rotate(-1.6deg) skewX(-1deg)}to{transform:rotate(1.8deg) skewX(1.2deg)}}
 /* Soft top/bottom readability veils */
 .vwf-veil{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,rgba(0,0,0,.72) 0%,rgba(0,0,0,.42) 18%,rgba(0,0,0,.12) 38%,rgba(0,0,0,0) 55%,rgba(15,20,16,.18) 100%)}
-/* Glass card */
+/* Top overlay copy (no card) */
 .vwf-cardwrap{position:absolute;left:28px;top:28px;right:28px;z-index:2;display:flex;justify-content:flex-start}
-.vwf-card{max-width:420px;border-radius:24px;padding:22px 22px 18px;background:linear-gradient(180deg,rgba(255,255,255,.82),rgba(255,255,255,.62));-webkit-backdrop-filter:blur(16px) saturate(1.25);backdrop-filter:blur(16px) saturate(1.25);border:1px solid rgba(255,255,255,.75);box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 20px 44px -24px rgba(16,30,12,.45);opacity:0;transform:translateY(16px);transition:opacity .8s cubic-bezier(.22,.7,.2,1) .35s,transform 1s cubic-bezier(.22,.7,.2,1) .35s}
-.vwf-root[data-in] .vwf-card{opacity:1;transform:none}
-.vwf-badge{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:transparent;border:1px solid white;color:var(--vwf-ink);font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
-.vwf-badge svg{width:14px;height:14px;flex:none}
-.vwf-h{margin:14px 0 0;font-size:60px;line-height:1.12;font-weight:600;letter-spacing:-.025em;color:var(--vwf-text);text-wrap:balance}
-.vwf-h em{font-family:ui-serif,Georgia,'Times New Roman',serif;font-style:italic;font-weight:500;letter-spacing:0}
-.vwf-p{margin:10px 0 0;font-size:14px;line-height:1.65;color:var(--vwf-muted);}
+.vwf-copy{max-width:460px;opacity:0;transform:translateY(14px);transition:opacity .8s cubic-bezier(.22,.7,.2,1) .35s,transform 1s cubic-bezier(.22,.7,.2,1) .35s}
+.vwf-root[data-in] .vwf-copy{opacity:1;transform:none}
+.vwf-eyebrow{margin:0;display:inline-flex;align-items:center;gap:8px;color:rgba(255,255,255,.9);font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;text-shadow:0 1px 12px rgba(0,0,0,.35)}
+.vwf-eyebrow svg{width:14px;height:14px;flex:none}
+.vwf-h{margin:14px 0 0;font-size:60px;line-height:1.08;font-weight:600;letter-spacing:-.03em;color:#FFFFFF;text-wrap:balance;text-shadow:0 2px 20px rgba(0,0,0,.28)}
+.vwf-h em{font-family:ui-serif,Georgia,'Times New Roman',serif;font-style:italic;font-weight:500;letter-spacing:0;color:#F3FAF7}
+.vwf-p{margin:14px 0 0;font-size:14px;line-height:1.75;color:rgba(255,255,255,.88);max-width:360px;text-shadow:0 1px 12px rgba(0,0,0,.3)}
 .vwf-tags{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}
 .vwf-tag{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.72);border:1px solid rgba(229,220,211,.9);color:#202938;font-size:12px;font-weight:500;box-shadow:0 1px 2px rgba(32,41,56,.06)}
 .vwf-tag svg{width:13px;height:13px;flex:none}
@@ -96,31 +96,30 @@ const CSS = `
 .vwf-footmark span{width:6px;height:6px;border-radius:50%;background:#98CCD0;box-shadow:0 0 0 4px rgba(152,204,208,.22)}
 @container (max-width: 520px){
   .vwf-cardwrap{left:18px;right:18px;top:18px}
-  .vwf-card{max-width:none;padding:18px 18px 16px}
-  .vwf-h{font-size:24px}
+  .vwf-copy{max-width:none}
+  .vwf-h{font-size:30px}
   .vwf-p{font-size:13px;max-width:none}
   .vwf-foot{left:18px;right:18px;bottom:18px}
   .vwf-footnote{display:none}
 }
 @container (max-height: 520px){
   .vwf-cardwrap{top:16px;left:16px;right:16px}
-  .vwf-card{padding:16px}
-  .vwf-h{font-size:24px;margin-top:10px}
+  .vwf-h{font-size:28px;margin-top:10px}
   .vwf-p{margin-top:8px}
   .vwf-tags{margin-top:12px}
   .vwf-foot{display:none}
 }
 @container (max-height: 260px){
   .vwf-cardwrap{top:14px;left:14px;right:14px}
-  .vwf-card{padding:14px 16px;max-width:340px}
-  .vwf-h{font-size:20px;margin-top:8px}
+  .vwf-copy{max-width:340px}
+  .vwf-h{font-size:22px;margin-top:8px}
   .vwf-p{display:none}
   .vwf-tags{margin-top:10px}
   .vwf-foot{display:none}
 }
 @media (prefers-reduced-motion:reduce){
   .vwf-skyimg,.vwf-mist,.vwf-tuft img{animation:none}
-  .vwf-build,.vwf-card,.vwf-hikerin,.vwf-hiker,.vwf-foot{transform:none;filter:none;transition:opacity .4s ease}
+  .vwf-build,.vwf-copy,.vwf-hikerin,.vwf-hiker,.vwf-foot{transform:none;filter:none;transition:opacity .4s ease}
   .vwf-par{transform:none !important}
 }
 `
@@ -275,12 +274,15 @@ export default function ValeScienceScene({ className }: ValeScienceSceneProps) {
       </div>
 
       <div className="vwf-cardwrap">
-        <div className="vwf-">
+        <div className="vwf-copy">
+          <p className="vwf-eyebrow">
+            <span>Platform Belajar Interaktif</span>
+          </p>
           <h2 className="vwf-h">
             Jelajahi Alam, <em>Pahami Sains.</em>
           </h2>
           <p className="vwf-p">
-            Pelajari Biologi, Fisika, dan Kimia lewat eksperimen visual dan materi terstruktur.
+            Pelajari Biologi, Fisika, dan Kimia lewat materi terstruktur, visual interaktif, dan pembelajaran yang lebih fokus.
           </p>
           {/* <div className="vwf-tags" aria-label="Mata pelajaran">
             <span className="vwf-tag vwf-tag--bio">

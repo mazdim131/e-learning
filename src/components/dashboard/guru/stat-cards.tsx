@@ -1,5 +1,4 @@
 import {
-  ArrowUpRight,
   BookOpenCheck,
   ClipboardCheck,
   TrendingUp,
@@ -7,6 +6,8 @@ import {
 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { prisma } from "@/lib/db"
+import { requireRole } from "@/lib/auth/server"
 
 type StatCard = {
   label: string
@@ -15,37 +16,6 @@ type StatCard = {
   icon: React.ComponentType<{ className?: string }>
   tone: "primary" | "default" | "amber" | "blue"
 }
-
-const STATS: StatCard[] = [
-  {
-    label: "Total Siswa",
-    value: "128",
-    note: "+6 siswa baru bulan ini",
-    icon: Users,
-    tone: "primary",
-  },
-  {
-    label: "Rata-rata Nilai IPA",
-    value: "82,4",
-    note: "Naik 3,2 poin dari minggu lalu",
-    icon: TrendingUp,
-    tone: "default",
-  },
-  {
-    label: "Tugas Perlu Dinilai",
-    value: "8",
-    note: "3 tugas praktikum menunggu",
-    icon: ClipboardCheck,
-    tone: "amber",
-  },
-  {
-    label: "Modul Aktif",
-    value: "12",
-    note: "Biologi, Fisika, Kimia",
-    icon: BookOpenCheck,
-    tone: "blue",
-  },
-]
 
 const toneStyles: Record<
   StatCard["tone"],
@@ -81,10 +51,71 @@ const toneStyles: Record<
   },
 }
 
-export function StatCards() {
+export async function StatCards() {
+  const user = await requireRole(["guru"]).catch(() => null)
+
+  let totalStudents = 0
+  let totalModules = 0
+  let totalAssessments = 0
+  let pendingAssessments = 0
+
+  if (user) {
+    try {
+      const [s, m, a, p] = await Promise.all([
+        prisma.user.count({
+          where: {
+            role: "student",
+            isActive: true,
+            ...(user.schoolId ? { OR: [{ schoolId: user.schoolId }, { schoolId: null }] } : {}),
+          },
+        }),
+        prisma.module.count({ where: { ownerId: user.id } }),
+        prisma.assessment.count({ where: { module: { ownerId: user.id } } }),
+        prisma.assessment.count({ where: { module: { ownerId: user.id }, status: { in: ["draft", "published"] } } }),
+      ])
+      totalStudents = s
+      totalModules = m
+      totalAssessments = a
+      pendingAssessments = p
+    } catch {
+      // keep zeros
+    }
+  }
+
+  const stats: StatCard[] = [
+    {
+      label: "Total Siswa",
+      value: String(totalStudents),
+      note: "Akun siswa aktif terdaftar",
+      icon: Users,
+      tone: "primary",
+    },
+    {
+      label: "Total Modul",
+      value: String(totalModules),
+      note: "Modul/materi milik guru",
+      icon: BookOpenCheck,
+      tone: "blue",
+    },
+    {
+      label: "Tugas / Assessment",
+      value: String(totalAssessments),
+      note: `${pendingAssessments} draft/aktif`,
+      icon: ClipboardCheck,
+      tone: "amber",
+    },
+    {
+      label: "Ringkasan",
+      value: totalModules + totalAssessments > 0 ? "Aktif" : "Mulai",
+      note: "Data diambil dari database",
+      icon: TrendingUp,
+      tone: "default",
+    },
+  ]
+
   return (
     <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
-      {STATS.map((stat) => {
+      {stats.map((stat) => {
         const Icon = stat.icon
         const tone = toneStyles[stat.tone]
         return (
@@ -93,24 +124,14 @@ export function StatCards() {
             className={cn("rounded-2xl border p-4 sm:p-5", tone.card)}
           >
             <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className={cn("text-sm font-medium", tone.label)}>{stat.label}</p>
-                <p className={cn("mt-3 text-3xl font-semibold tracking-tight", tone.value)}>
-                  {stat.value}
-                </p>
-              </div>
-              <div
-                className={cn(
-                  "flex size-10 shrink-0 items-center justify-center rounded-xl",
-                  tone.icon
-                )}
-              >
+              <div className={cn("flex size-10 items-center justify-center rounded-xl", tone.icon)}>
                 <Icon className="size-5" />
               </div>
             </div>
-            <div className={cn("mt-4 flex items-center gap-1.5 text-xs font-medium", tone.note)}>
-              <ArrowUpRight className="size-3.5" />
-              <span>{stat.note}</span>
+            <div className="mt-4">
+              <p className={cn("text-sm", tone.label)}>{stat.label}</p>
+              <p className={cn("mt-1 text-2xl font-semibold tracking-tight", tone.value)}>{stat.value}</p>
+              <p className={cn("mt-2 text-xs font-medium", tone.note)}>{stat.note}</p>
             </div>
           </div>
         )

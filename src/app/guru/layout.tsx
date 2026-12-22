@@ -1,10 +1,21 @@
-import { RoleGuard } from "@/components/auth/role-guard"
-import { GuruShell } from "@/components/dashboard/guru/guru-shell"
+import { requireRole } from "@/lib/auth/server";
+import { GuruAuthShell } from "@/components/dashboard/guru/guru-auth-shell";
 
-export default function GuruLayout({ children }: { children: React.ReactNode }) {
+export const instant = false;
+
+export default async function GuruLayout({ children }: { children: React.ReactNode }) {
+  const user = await requireRole(["guru"]);
+
   return (
-    <RoleGuard allowedRoles={["guru"]}>
-      <GuruShell>{children}</GuruShell>
-    </RoleGuard>
-  )
+    <GuruAuthShell
+      user={{
+        id: user.id.toString(),
+        fullName: user.fullName,
+        loginId: user.loginId,
+        role: user.role,
+      }}
+    >
+      {children}
+    </GuruAuthShell>
+  );
 }
