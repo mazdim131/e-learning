@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { usePathname, useRouter } from "next/navigation"
-import { ShieldAlert } from "lucide-react"
+import { ShieldAlert, LoaderCircle } from "lucide-react"
 
 import { useRole } from "@/components/auth/role-context"
 import { canAccessPath, defaultRouteForRole, ROLE_LABELS, type UserRole } from "@/lib/rbac"
@@ -31,7 +31,7 @@ export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-[#F7F2E9] text-[#737A80]">
         <div className="flex items-center gap-3 text-sm">
-          <span className="size-2 rounded-full bg-[#1B6463] animate-pulse" />
+          <LoaderCircle className="size-5 animate-spin text-[#1B6463]" />
           Memuat akses...
         </div>
       </div>

@@ -29,9 +29,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SMP Islam Binakheir | Calm Focus Lab",
+  title: "SMP Islam Binakheir | EduGuru",
   description:
-    "Platform pembelajaran IPA Calm Focus Lab untuk kelas IX SMP Islam Binakheir.",
+    "Platform pembelajaran IPA EduGuru untuk kelas IX SMP Islam Binakheir.",
 };
 
 export const viewport: Viewport = {

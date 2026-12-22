@@ -1,44 +1,41 @@
 ﻿"use client"
 
 import * as React from "react"
-import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { Eye, EyeOff, Info, LoaderCircle, LockKeyhole, Sprout, UserRound } from "lucide-react"
+import { ArrowRight, Eye, EyeOff, LoaderCircle, Lock, ShieldCheck, User } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
 
 type FormErrors = {
-  email?: string
-  password?: string
+  id?: string
+  pin?: string
   form?: string
 }
 
 export function LoginForm({ className }: { className?: string }) {
   const router = useRouter()
-  const [email, setEmail] = React.useState("")
-  const [password, setPassword] = React.useState("")
-  const [remember, setRemember] = React.useState(false)
-  const [showPassword, setShowPassword] = React.useState(false)
+  const [userId, setUserId] = React.useState("")
+  const [pin, setPin] = React.useState("")
+  const [showPin, setShowPin] = React.useState(false)
   const [loading, setLoading] = React.useState(false)
   const [errors, setErrors] = React.useState<FormErrors>({})
   const [status, setStatus] = React.useState<string | null>(null)
 
   const validate = () => {
     const next: FormErrors = {}
-    const trimmedEmail = email.trim()
+    const trimmedId = userId.trim()
 
-    if (!trimmedEmail) {
-      next.email = "ID login wajib diisi."
+    if (!trimmedId) {
+      next.id = "ID pengguna wajib diisi."
     }
 
-    if (!password) {
-      next.password = "Kata sandi / PIN wajib diisi."
-    } else if (password.length < 4) {
-      next.password = "Kata sandi / PIN minimal 4 karakter."
+    if (!pin) {
+      next.pin = "PIN wajib diisi."
+    } else if (!/^\d{6}$/.test(pin)) {
+      next.pin = "PIN harus 6 digit angka."
     }
 
     setErrors(next)
@@ -59,8 +56,8 @@ export function LoginForm({ className }: { className?: string }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          loginId: email.trim(),
-          password,
+          loginId: userId.trim().toUpperCase(),
+          password: pin,
         }),
       })
 
@@ -69,7 +66,7 @@ export function LoginForm({ className }: { className?: string }) {
         | null
 
       if (!res.ok || !data?.user?.role) {
-        setErrors({ form: data?.error || "Gagal masuk. Periksa ID dan kata sandi." })
+        setErrors({ form: data?.error || "ID pengguna atau PIN tidak sesuai." })
         return
       }
 
@@ -91,158 +88,160 @@ export function LoginForm({ className }: { className?: string }) {
   }
 
   return (
-    <div className={cn("w-full", className)}>
-      <div className="mb-6 sm:mb-8">
-        <Link href="/" className="inline-flex items-center gap-3 text-foreground">
-          <span className="flex size-10 items-center justify-center rounded-xl bg-[#1B6463] text-white shadow-sm">
-            <Sprout className="size-5" aria-hidden="true" />
-          </span>
-          <div className="leading-none">
-            <p className="text-[15px] font-semibold tracking-tight text-[#202938]">RuangSains</p>
-            <p className="mt-1 text-xs text-[#737A80]">E-Modul PBL Distraction-Aware</p>
-          </div>
-        </Link>
+    <div
+      className={cn(
+        "login-scale-in w-full max-w-[420px] rounded-[20px] border border-[#E7E2D9] bg-white p-7 shadow-[0_14px_40px_-20px_rgba(31,41,55,0.10)] sm:p-8",
+        className
+      )}
+    >
+      <div className="login-fade-up mb-4 flex h-11 w-11 items-center justify-center rounded-xl border border-[#CCFBF1] bg-[#F0FDFA]" style={{ animationDelay: "60ms" }}>
+        <Lock className="h-[18px] w-[18px] text-[#0F766E]" aria-hidden="true" />
       </div>
 
-      <div className="mb-6 sm:mb-8">
-        {/* <p className="inline-flex items-center rounded-full border border-[#D7ECE8] bg-[#F0FAF8] px-3 py-1 text-xs font-medium text-[#1B6463]">
-          Akses akun SainsHub
-        </p> */}
-        <h1 className="mt-3 text-2xl font-semibold tracking-tight text-[#202938] sm:text-[2rem]">
-          Masuk ke Akun
+      <div className="login-fade-up" style={{ animationDelay: "100ms" }}>
+        <p className="font-mono text-[10.5px] font-medium uppercase tracking-[0.16em] text-[#6B7280]">
+          AKSES RUANG BELAJAR
+        </p>
+        <h1 className="mt-1.5 text-[26px] font-bold tracking-[-0.02em] leading-tight text-[#1F2937]">
+          Selamat datang
         </h1>
-        <p className="mt-2 text-sm leading-6 text-[#737A80] sm:mt-3">
-          Gunakan ID login dan kata sandi/PIN yang diberikan.
+        <p className="mt-1.5 mb-5 text-[13.5px] leading-relaxed text-[#6B7280] text-pretty">
+          Masukkan ID dan PIN untuk melanjutkan ke ruang belajar.
         </p>
       </div>
-{/* 
-      <div className="mb-5 flex items-start gap-3 rounded-xl border border-[#E7EFEA] bg-[#F7FAF7] px-3.5 py-3 text-sm text-[#5F6B66]">
-        <Info className="mt-0.5 size-4 shrink-0 text-[#1B6463]" aria-hidden="true" />
-        <p className="leading-5">
-          <span className="font-medium text-[#2F3A37]">Guru</span> masuk dengan akun sekolah. <span className="font-medium text-[#2F3A37]">Murid</span> gunakan ID & PIN dari guru.
-        </p>
-      </div> */}
 
-      <form onSubmit={onSubmit} className="space-y-4 sm:space-y-5" noValidate>
-        <div className="space-y-2">
-          <Label htmlFor="email" className="text-[#202938]">ID Login</Label>
+      <form onSubmit={onSubmit} className="space-y-4" noValidate>
+        <div className="login-fade-up space-y-1.5" style={{ animationDelay: "150ms" }}>
+          <Label htmlFor="login-id" className="text-xs font-medium text-[#1F2937]">
+            ID Pengguna
+          </Label>
           <div className="relative">
-            <UserRound className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#8A9490]" />
+            <User
+              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#6B7280]"
+              aria-hidden="true"
+            />
             <Input
-              id="email"
+              id="login-id"
               name="loginId"
               type="text"
               autoComplete="username"
-              placeholder="Contoh: guru01 atau S-901"
-              value={email}
-              aria-invalid={!!errors.email}
-              aria-describedby={errors.email ? "email-error" : undefined}
+              placeholder="Masukkan ID pengguna"
+              value={userId}
+              aria-invalid={!!errors.id}
+              aria-describedby={errors.id ? "login-id-error" : undefined}
               onChange={(e) => {
-                setEmail(e.target.value)
-                if (errors.email) setErrors((prev) => ({ ...prev, email: undefined }))
+                setUserId(e.target.value.toUpperCase())
+                if (errors.id || errors.form) {
+                  setErrors((prev) => ({ ...prev, id: undefined, form: undefined }))
+                }
+                if (status) setStatus(null)
               }}
               disabled={loading}
-              className="h-11 border-[#E5DCD3] bg-white pl-10 text-[#202938] placeholder:text-[#8A9490] focus-visible:border-[#1B6463] focus-visible:ring-[#1B6463]/20"
+              className="h-10 rounded-lg border-[#E7E2D9] bg-white pl-9 text-[#1F2937] placeholder:text-[#9CA3AF] transition-[border-color,box-shadow] duration-150 hover:border-[#D1C9BC] focus-visible:border-[#0F766E] focus-visible:ring-2 focus-visible:ring-[#0F766E]/15"
             />
           </div>
-          {errors.email ? (
-            <p id="email-error" role="alert" className="text-sm text-[#DC1E4C]">
-              {errors.email}
-            </p>
-          ) : (
-            <p className="text-xs text-[#7A8480]">Masukkan ID yang terdaftar di sistem.</p>
-          )}
-        </div>
-
-        <div className="space-y-2">
-          <div className="flex items-center justify-between gap-3">
-            <Label htmlFor="password" className="text-[#202938]">Kata sandi / PIN</Label>
-          </div>
-          <div className="relative">
-            <LockKeyhole className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#8A9490]" />
-            <Input
-              id="password"
-              name="password"
-              type={showPassword ? "text" : "password"}
-              autoComplete="current-password"
-              placeholder="Masukkan kata sandi atau PIN"
-              value={password}
-              aria-invalid={!!errors.password}
-              aria-describedby={errors.password ? "password-error" : undefined}
-              onChange={(e) => {
-                setPassword(e.target.value)
-                if (errors.password) setErrors((prev) => ({ ...prev, password: undefined }))
-              }}
-              disabled={loading}
-              className="h-11 border-[#E5DCD3] bg-white pr-11 pl-10 text-[#202938] placeholder:text-[#8A9490] focus-visible:border-[#1B6463] focus-visible:ring-[#1B6463]/20"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword((v) => !v)}
-              className="absolute top-1/2 right-2 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-[#737A80] transition-colors hover:bg-[#F7F2E9] hover:text-[#202938] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B6463]/30"
-              aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-              aria-pressed={showPassword}
-              disabled={loading}
-            >
-              {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-            </button>
-          </div>
-          {errors.password ? (
-            <p id="password-error" role="alert" className="text-sm text-[#DC1E4C]">
-              {errors.password}
+          {errors.id ? (
+            <p id="login-id-error" role="alert" className="login-fade-in text-[11px] leading-relaxed text-[#E11D48]">
+              {errors.id}
             </p>
           ) : null}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-1">
-          <div className="flex items-center gap-2.5">
-            <Checkbox
-              id="remember"
-              checked={remember}
-              onCheckedChange={(v) => setRemember(v === true)}
-              disabled={loading}
-              className="border-[#D8D2C9] data-[state=checked]:border-[#1B6463] data-[state=checked]:bg-[#1B6463]"
+        <div className="login-fade-up space-y-1.5" style={{ animationDelay: "200ms" }}>
+          <Label htmlFor="login-pin" className="text-xs font-medium text-[#1F2937]">
+            PIN (6 digit)
+          </Label>
+          <div className="relative">
+            <Lock
+              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#6B7280]"
+              aria-hidden="true"
             />
-            <Label htmlFor="remember" className="cursor-pointer text-sm font-normal text-[#737A80]">
-              Ingat perangkat ini
-            </Label>
+            <Input
+              id="login-pin"
+              name="password"
+              type={showPin ? "text" : "password"}
+              inputMode="numeric"
+              autoComplete="current-password"
+              maxLength={6}
+              pattern="[0-9]*"
+              placeholder="Masukkan 6 digit PIN"
+              value={pin}
+              aria-invalid={!!errors.pin}
+              aria-describedby={errors.pin ? "login-pin-error" : undefined}
+              onChange={(e) => {
+                const next = e.target.value.replace(/\D/g, "").slice(0, 6)
+                setPin(next)
+                if (errors.pin || errors.form) {
+                  setErrors((prev) => ({ ...prev, pin: undefined, form: undefined }))
+                }
+                if (status) setStatus(null)
+              }}
+              disabled={loading}
+              className="h-10 rounded-lg border-[#E7E2D9] bg-white pr-10 pl-9 text-[#1F2937] placeholder:text-[#9CA3AF] transition-[border-color,box-shadow] duration-150 hover:border-[#D1C9BC] focus-visible:border-[#0F766E] focus-visible:ring-2 focus-visible:ring-[#0F766E]/15"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPin((v) => !v)}
+              className="absolute top-1/2 right-2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-[#6B7280] transition-colors hover:bg-[#F0FDFA] hover:text-[#0F766E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]/30"
+              aria-label={showPin ? "Sembunyikan PIN" : "Tampilkan PIN"}
+              aria-pressed={showPin}
+              disabled={loading}
+            >
+              {showPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
           </div>
-          <span className="text-xs text-[#8A9490]">Lupa PIN? Hubungi guru/admin.</span>
+          {errors.pin ? (
+            <p id="login-pin-error" role="alert" className="login-fade-in text-[11px] leading-relaxed text-[#E11D48]">
+              {errors.pin}
+            </p>
+          ) : null}
         </div>
 
         {errors.form ? (
-          <p role="alert" className="rounded-xl border border-[#F2C8D1] bg-[#FFF5F7] px-3 py-2.5 text-sm text-[#C81E4A]">
+          <p
+            role="alert"
+            className="login-fade-in rounded-lg border border-[#FBCFE0] bg-[#FFF1F5] px-3 py-2.5 text-[11px] leading-relaxed text-[#E11D48]"
+          >
             {errors.form}
           </p>
         ) : null}
+
         {status ? (
           <p
             role="status"
-            className="rounded-xl border border-[#BFE3CF] bg-[#F2FBF6] px-3 py-2.5 text-sm text-[#1F6B3A]"
+            className="login-fade-in rounded-lg border border-[#CCFBF1] bg-[#F0FDFA] px-3 py-2.5 text-[11px] leading-relaxed text-[#0F766E]"
           >
             {status}
           </p>
         ) : null}
 
-        <Button
-          type="submit"
-          className="h-11 w-full bg-[#1B6463] text-white shadow-sm hover:bg-[#185856] focus-visible:ring-[#1B6463]/30"
-          disabled={loading}
-        >
-          {loading ? (
-            <>
-              <LoaderCircle className="size-4 animate-spin" />
-              Memproses...
-            </>
-          ) : (
-            "Masuk"
-          )}
-        </Button>
+        <div className="login-fade-up pt-1" style={{ animationDelay: "260ms" }}>
+          <Button
+            type="submit"
+            className="group h-11 w-full rounded-xl bg-[#0F766E] text-sm font-semibold text-white shadow-[0_2px_8px_-2px_rgba(15,118,110,0.35)] transition-colors hover:bg-[#115E59] active:translate-y-[1px] focus-visible:ring-[#0F766E]/30"
+            disabled={loading}
+          >
+            {loading ? (
+              <>
+                <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                Memproses...
+              </>
+            ) : (
+              <>
+                <span>Masuk ke Ruang Belajar</span>
+                <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
+              </>
+            )}
+          </Button>
+        </div>
       </form>
 
-      <p className="mt-6 text-center text-xs leading-5 text-[#8A9490] sm:mt-8">
-        Dengan masuk, kamu menggunakan akun yang terdaftar pada sistem sekolah.
-      </p>
+      <div className="login-fade-up mt-6 flex items-start gap-2.5 border-t border-[#E7E2D9] pt-5" style={{ animationDelay: "320ms" }}>
+        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" aria-hidden="true" />
+        <p className="text-[11px] leading-relaxed text-[#6B7280]">
+          ID dan PIN digunakan untuk memverifikasi akunmu di sistem sekolah.
+        </p>
+      </div>
     </div>
   )
 }

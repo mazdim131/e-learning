@@ -1,7 +1,6 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
 
 :root {
-  /* Calm Focus Lab palette */
   --background: #FAF8F4; /* Canvas */
   --foreground: #1F2937; /* Teks Utama */
   --card: #FFFFFF; /* Permukaan */
@@ -84,5 +83,76 @@
   video,
   canvas {
     max-width: 100%;
+  }
+}
+
+@keyframes login-fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes login-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes login-scale-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes login-fade-down {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes bubble-rise {
+  0% { transform: translateY(0) scale(1); opacity: 0; }
+  12% { opacity: 0.55; }
+  100% { transform: translateY(-56px) scale(0.72); opacity: 0; }
+}
+@keyframes sparkle-pulse {
+  0%, 100% { opacity: 0.25; transform: scale(0.85); }
+  50% { opacity: 0.85; transform: scale(1.15); }
+}
+@keyframes float-gentle {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
+}
+@keyframes float-gentle-alt {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-4px) rotate(1.2deg); }
+}
+@keyframes liquid-breathe {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(1.018); }
+}
+
+.login-fade-up {
+  opacity: 0;
+  animation: login-fade-up 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.login-fade-in {
+  opacity: 0;
+  animation: login-fade-in 520ms ease-out both;
+}
+.login-scale-in {
+  opacity: 0;
+  animation: login-scale-in 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.login-fade-down {
+  opacity: 0;
+  animation: login-fade-down 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-fade-up,
+  .login-fade-in,
+  .login-scale-in,
+  .login-fade-down {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .login-anim,
+  .login-anim * {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
   }
 }

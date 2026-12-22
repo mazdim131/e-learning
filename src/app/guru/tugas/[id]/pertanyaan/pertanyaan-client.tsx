@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Save, Trash2, X } from "lucide-react";
+import { Plus, Save, Trash2, X, LoaderCircle } from "lucide-react";
 import { addQuestionAction, deleteQuestionAction, updateQuestionAction } from "./actions";
 
 export type QuestionRow = {
@@ -125,7 +125,7 @@ export default function PertanyaanClient({
             </div>
           ) : null}
           <button type="submit" disabled={busy} className="inline-flex items-center gap-2 rounded-full bg-[#0F766E] px-4 py-2 text-sm font-semibold text-white hover:bg-[#115E59] disabled:opacity-60">
-            <Plus className="size-4" /> {busy ? "Menyimpan..." : "Tambah Pertanyaan"}
+            {busy ? <LoaderCircle className="size-4 animate-spin" /> : <Plus className="size-4" />} {busy ? "Menyimpan..." : "Tambah Pertanyaan"}
           </button>
         </form>
       </section>

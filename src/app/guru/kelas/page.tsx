@@ -2,6 +2,7 @@ import { requireRole } from "@/lib/auth/server";
 import { prisma } from "@/lib/db";
 import KelasSesiClient, { type DbStudent } from "./kelas-sesi-client";
 import { ClassManager, type ClassRow } from "./class-manager";
+import { getSessionControlsAction } from "./session-actions";
 
 export const instant = false;
 
@@ -10,10 +11,11 @@ export default async function KelasSesiPage() {
 
   let students: DbStudent[] = [];
   let classes: ClassRow[] = [];
+  let sessionControls: { id: string; isOpen: boolean }[] = [];
   let dbError: string | null = null;
 
   try {
-    const [rows, classRows] = await Promise.all([
+    const [rows, classRows, controls] = await Promise.all([
       prisma.user.findMany({
         where: {
           role: "student",
@@ -33,6 +35,7 @@ export default async function KelasSesiPage() {
         include: { _count: { select: { members: true } } },
         orderBy: { createdAt: "desc" },
       }),
+      getSessionControlsAction(),
     ]);
 
     students = rows.map((s) => ({
@@ -50,14 +53,16 @@ export default async function KelasSesiPage() {
       academicYear: c.academicYear,
       studentCount: c._count.members,
     }));
+    sessionControls = controls;
   } catch {
     dbError = "Koneksi database belum berhasil. Periksa DATABASE_URL di .env lalu jalankan ulang server.";
+    try { sessionControls = await getSessionControlsAction(); } catch { sessionControls = []; }
   }
 
   return (
     <div className="space-y-6">
+      <KelasSesiClient initialStudents={students} classes={classes} dbError={dbError} initialSessionControls={sessionControls} />
       <ClassManager initialClasses={classes} />
-      <KelasSesiClient initialStudents={students} classes={classes} dbError={dbError} />
     </div>
   );
 }

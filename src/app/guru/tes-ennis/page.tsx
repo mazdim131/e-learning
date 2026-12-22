@@ -22,6 +22,7 @@ export default async function TesEnnisPage({
       posttestAssessmentId: null,
       moduleTitle: null,
       scores: {},
+      answers: {},
     };
   }
 

@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   ListChecks,
   LogOut,
+  LoaderCircle,
   SlidersHorizontal,
 } from "lucide-react"
 
@@ -48,7 +49,7 @@ export function GuruSidebar() {
   const navItems: NavItem[] = [
     { label: "Pemantauan", href: "/guru/dashboard", icon: LayoutDashboard },
     { label: "Modul & Materi", href: "/guru/modul", icon: BookOpen },
-    { label: "Tugas & Assessment", href: "/guru/tugas", icon: ListChecks },
+    { label: "Tugas & Assessment", href: "/guru/tugas", icon: ListChecks, hidden: true },
     { label: "Kelas & Sesi", href: "/guru/kelas", icon: SlidersHorizontal },
     { label: "Tes Ennis", href: "/guru/tes-ennis", icon: ClipboardCheck },
     {
@@ -66,12 +67,16 @@ export function GuruSidebar() {
   const initials = getInitials(profileName)
 
   async function handleLogout() {
+    if (loggingOut) return
     setLoggingOut(true)
     try {
-      await fetch("/api/auth/logout", { method: "POST" })
+      await fetch("/api/auth/logout", { method: "POST", cache: "no-store" })
+    } catch {
+      // tetap lanjut redirect
     } finally {
       router.replace("/login")
       router.refresh()
+      setTimeout(() => { window.location.href = "/login" }, 800)
     }
   }
 
@@ -136,12 +141,12 @@ export function GuruSidebar() {
       </div>
 
       <div className="space-y-3 border-t border-[#E7E2D9] p-4">
-        <div className="flex items-center justify-between rounded-xl border border-[#E7E2D9] bg-[#FFFFFF] px-3 py-2">
+        {/* <div className="flex items-center justify-between rounded-xl border border-[#E7E2D9] bg-[#FFFFFF] px-3 py-2">
           <span className="text-xs text-[#6B7280]">Peran</span>
           <span className="rounded-full bg-[#F0FDFA] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[#0F766E]">
             {rolePill}
           </span>
-        </div>
+        </div> */}
 
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0F766E] text-xs font-bold text-white">
@@ -159,7 +164,7 @@ export function GuruSidebar() {
             aria-label="Keluar"
             title="Keluar"
           >
-            <LogOut className="size-4" />
+            {loggingOut ? <LoaderCircle className="size-4 animate-spin" /> : <LogOut className="size-4" />}
           </button>
         </div>
 

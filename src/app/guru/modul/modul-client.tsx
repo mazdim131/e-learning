@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { FileText, Link2, PlayCircle, Plus, Trash2, Upload } from "lucide-react";
+import { FileText, Link2, PlayCircle, Plus, Trash2, Upload, LoaderCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { addTextResourceAction, addYoutubeResourceAction, createModuleAction, deleteModuleAction, deleteResourceAction, updateModuleStatusAction } from "./actions";
 
@@ -44,6 +44,7 @@ export default function ModulClient({ initialModules, dbError }: { initialModule
   const [fileTitle, setFileTitle] = React.useState<Record<string, string>>({});
   const [fileBusy, setFileBusy] = React.useState<string | null>(null);
   const [textForm, setTextForm] = React.useState<Record<string, { title: string; content: string }>>({});
+  const [deletingId, setDeletingId] = React.useState<string | null>(null);
 
   React.useEffect(() => { setModules(initialModules); }, [initialModules]);
 
@@ -103,16 +104,22 @@ export default function ModulClient({ initialModules, dbError }: { initialModule
 
   async function removeResource(id: string) {
     if (!confirm("Hapus materi ini?")) return;
-    const res = await deleteResourceAction({ id });
-    if (!res.ok) { setNotice({ type: "err", text: res.error }); return; }
-    router.refresh();
+    setDeletingId(id);
+    try {
+      const res = await deleteResourceAction({ id });
+      if (!res.ok) { setNotice({ type: "err", text: res.error }); return; }
+      router.refresh();
+    } finally { setDeletingId(null); }
   }
 
   async function removeModule(id: string) {
     if (!confirm("Hapus modul ini beserta materinya?")) return;
-    const res = await deleteModuleAction({ id });
-    if (!res.ok) { setNotice({ type: "err", text: res.error }); return; }
-    router.refresh();
+    setDeletingId(id);
+    try {
+      const res = await deleteModuleAction({ id });
+      if (!res.ok) { setNotice({ type: "err", text: res.error }); return; }
+      router.refresh();
+    } finally { setDeletingId(null); }
   }
 
   return (
@@ -142,7 +149,7 @@ export default function ModulClient({ initialModules, dbError }: { initialModule
           </div>
           <div className="sm:col-span-2">
             <button type="submit" disabled={busy} className="inline-flex items-center gap-2 rounded-full bg-[#0F766E] px-4 py-2 text-sm font-semibold text-white hover:bg-[#115E59] disabled:opacity-60">
-              <Plus className="size-4" /> {busy ? "Menyimpan..." : "Buat Modul"}
+              {busy ? <LoaderCircle className="size-4 animate-spin" /> : <Plus className="size-4" />} {busy ? "Menyimpan..." : "Buat Modul"}
             </button>
           </div>
         </form>
@@ -187,8 +194,8 @@ export default function ModulClient({ initialModules, dbError }: { initialModule
                       <option value="draft">Draft (disembunyikan)</option>
                       <option value="published">Published (tampil ke murid)</option>
                     </select>
-                    <button type="button" onClick={() => removeModule(m.id)} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-[#DC1E4C] hover:bg-red-50">
-                      <Trash2 className="size-3.5" /> Hapus modul
+                    <button type="button" disabled={deletingId===m.id} onClick={() => removeModule(m.id)} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-[#DC1E4C] hover:bg-red-50 disabled:opacity-60">
+                      {deletingId===m.id ? <LoaderCircle className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />} {deletingId===m.id ? "Menghapus..." : "Hapus modul"}
                     </button>
                   </div>
                 </div>
@@ -216,7 +223,7 @@ export default function ModulClient({ initialModules, dbError }: { initialModule
                                 <Link2 className="size-3.5" /> Buka
                               </a>
                             ) : null}
-                            <button type="button" onClick={() => removeResource(r.id)} className="inline-flex items-center rounded-lg px-2 py-1 text-xs text-[#DC1E4C] hover:bg-red-50">Hapus</button>
+                            <button type="button" disabled={deletingId===r.id} onClick={() => removeResource(r.id)} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-[#DC1E4C] hover:bg-red-50 disabled:opacity-60">{deletingId===r.id ? <LoaderCircle className="size-3.5 animate-spin" /> : null}{deletingId===r.id ? "Menghapus..." : "Hapus"}</button>
                           </div>
                         </li>
                       ))}
@@ -231,7 +238,7 @@ export default function ModulClient({ initialModules, dbError }: { initialModule
                       <input value={y.title} onChange={(e) => setYt((p) => ({ ...p, [m.id]: { ...y, title: e.target.value } }))} placeholder="Judul video" className="w-full rounded-lg border border-[#E7E2D9] bg-white px-3 py-2 text-sm outline-none focus:border-[#0F766E]" />
                       <input value={y.url} onChange={(e) => setYt((p) => ({ ...p, [m.id]: { ...y, url: e.target.value } }))} placeholder="https://www.youtube.com/watch?v=..." className="w-full rounded-lg border border-[#E7E2D9] bg-white px-3 py-2 text-sm outline-none focus:border-[#0F766E]" />
                       <button type="button" disabled={busy} onClick={() => addYoutube(m.id)} className="inline-flex items-center gap-2 rounded-lg bg-white border border-[#E7E2D9] px-3 py-2 text-xs font-medium text-[#1F2937] hover:bg-[#F7F2E9] disabled:opacity-60">
-                        <Plus className="size-3.5" /> Tambah Link
+                        {busy ? <LoaderCircle className="size-3.5 animate-spin" /> : <Plus className="size-3.5" />} {busy ? "Menyimpan..." : "Tambah Link"}
                       </button>
                     </div>
                   </div>
@@ -241,7 +248,7 @@ export default function ModulClient({ initialModules, dbError }: { initialModule
                     <div className="space-y-2">
                       <input value={fileTitle[m.id] ?? ""} onChange={(e) => setFileTitle((p) => ({ ...p, [m.id]: e.target.value }))} placeholder="Judul materi (opsional, default nama file)" className="w-full rounded-lg border border-[#E7E2D9] bg-white px-3 py-2 text-sm outline-none focus:border-[#0F766E]" />
                       <input type="file" accept=".pdf,.ppt,.pptx,application/pdf,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation" onChange={(e) => { const f = e.target.files?.[0] ?? null; void uploadFile(m.id, f); e.currentTarget.value = ""; }} disabled={fileBusy === m.id} className="block w-full text-sm text-[#6B7280] file:mr-3 file:rounded-lg file:border file:border-[#E7E2D9] file:bg-white file:px-3 file:py-2 file:text-xs file:font-medium file:text-[#1F2937] hover:file:bg-[#F7F2E9]" />
-                      <p className="text-[11px] text-[#8A9490]">{fileBusy === m.id ? "Mengupload..." : "Maks 10MB. Format: PDF, PPT, PPTX."}</p>
+                      <p className="text-[11px] text-[#8A9490] inline-flex items-center gap-1.5">{fileBusy === m.id ? <><LoaderCircle className="size-3.5 animate-spin" /> Mengupload...</> : "Maks 10MB. Format: PDF, PPT, PPTX."}</p>
                     </div>
                   </div>
 
@@ -251,7 +258,7 @@ export default function ModulClient({ initialModules, dbError }: { initialModule
                       <input value={(textForm[m.id]?.title) ?? ""} onChange={(e) => setTextForm((p) => ({ ...p, [m.id]: { ...(p[m.id] ?? { title: "", content: "" }), title: e.target.value } }))} placeholder="Judul materi teks" className="w-full rounded-lg border border-[#E7E2D9] bg-white px-3 py-2 text-sm outline-none focus:border-[#0F766E]" />
                       <textarea value={(textForm[m.id]?.content) ?? ""} onChange={(e) => setTextForm((p) => ({ ...p, [m.id]: { ...(p[m.id] ?? { title: "", content: "" }), content: e.target.value } }))} placeholder="Tulis materi/catatan..." rows={3} className="w-full rounded-lg border border-[#E7E2D9] bg-white px-3 py-2 text-sm outline-none focus:border-[#0F766E]" />
                       <button type="button" disabled={busy} onClick={() => addText(m.id)} className="inline-flex items-center gap-2 rounded-lg bg-white border border-[#E7E2D9] px-3 py-2 text-xs font-medium text-[#1F2937] hover:bg-[#F7F2E9] disabled:opacity-60">
-                        <Plus className="size-3.5" /> Tambah Teks
+                        {busy ? <LoaderCircle className="size-3.5 animate-spin" /> : <Plus className="size-3.5" />} {busy ? "Menyimpan..." : "Tambah Teks"}
                       </button>
                     </div>
                   </div>

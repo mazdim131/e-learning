@@ -97,13 +97,13 @@ export async function StatCards() {
       icon: BookOpenCheck,
       tone: "blue",
     },
-    {
-      label: "Tugas / Assessment",
-      value: String(totalAssessments),
-      note: `${pendingAssessments} draft/aktif`,
-      icon: ClipboardCheck,
-      tone: "amber",
-    },
+    // {
+    //   label: "Tugas / Assessment",
+    //   value: String(totalAssessments),
+    //   note: `${pendingAssessments} draft/aktif`,
+    //   icon: ClipboardCheck,
+    //   tone: "amber",
+    // },
     {
       label: "Ringkasan",
       value: totalModules + totalAssessments > 0 ? "Aktif" : "Mulai",

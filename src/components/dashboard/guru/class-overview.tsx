@@ -66,7 +66,7 @@ export async function ClassOverview() {
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold text-[#202938]">Kelas yang Diampu</h2>
-          <p className="mt-1 text-sm text-[#737A80]">Progres pengerjaan assessment per kelas (data nyata).</p>
+          <p className="mt-1 text-sm text-[#737A80]">Progres pengerjaan assessment per kelas.</p>
         </div>
         <span className="rounded-full bg-[#F7F2E9] px-2.5 py-1 text-xs font-medium text-[#737A80]">
           {classes.length} kelas
@@ -85,9 +85,9 @@ export async function ClassOverview() {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <p className="text-sm font-semibold text-[#202938]">{item.name}</p>
-                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${tone.chip}`}>
+                      {/* <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${tone.chip}`}>
                         {item.subject}
-                      </span>
+                      </span> */}
                     </div>
                     <p className="mt-0.5 text-xs text-[#737A80]">{item.students} siswa</p>
                   </div>

@@ -15,11 +15,21 @@ export type IndicatorScore = {
 export type HakeCategory = "Tinggi" | "Sedang" | "Rendah" | "Belum ada";
 
 export const DEFAULT_ENNIS_INDICATORS: EnnisIndicatorDef[] = [
-  { id: "1", code: "EC", name: "Elementary Clarification", taxonomy: "C4 • Menganalisis", maxScore: 12 },
-  { id: "2", code: "BS", name: "Basic Support", taxonomy: "C5 • Mengevaluasi", maxScore: 12 },
-  { id: "3", code: "IN", name: "Inference", taxonomy: "C4 • Menganalisis", maxScore: 12 },
-  { id: "4", code: "AC", name: "Advanced Clarification", taxonomy: "C5 • Mengevaluasi", maxScore: 12 },
-  { id: "5", code: "ST", name: "Strategy and Tactics", taxonomy: "C6 • Mencipta", maxScore: 12 },
+  { id: "1",  code: "A1/B1",   name: "1. Elementary Clarification (Klarifikasi Dasar)", taxonomy: "C4 (Menganalisis)", maxScore: 4 },
+  { id: "2",  code: "A2/B2",   name: "1. Elementary Clarification (Klarifikasi Dasar)", taxonomy: "C4 (Menganalisis)", maxScore: 4 },
+  { id: "3",  code: "A3/B3",   name: "1. Elementary Clarification (Klarifikasi Dasar)", taxonomy: "C4 (Menganalisis)", maxScore: 4 },
+  { id: "4",  code: "A4/B4",   name: "2. Basic Support (Membangun Keterampilan Dasar)", taxonomy: "C4 (Menganalisis)", maxScore: 4 },
+  { id: "5",  code: "A5/B5",   name: "2. Basic Support (Membangun Keterampilan Dasar)", taxonomy: "C4 (Menganalisis)", maxScore: 4 },
+  { id: "6",  code: "A6/B6",   name: "2. Basic Support (Membangun Keterampilan Dasar)", taxonomy: "C4 (Menganalisis)", maxScore: 4 },
+  { id: "7",  code: "A7/B7",   name: "3. Inference (Menyimpulkan)", taxonomy: "C4 (Menganalisis)", maxScore: 4 },
+  { id: "8",  code: "A8/B8",   name: "3. Inference (Menyimpulkan)", taxonomy: "C4 (Menganalisis)", maxScore: 4 },
+  { id: "9",  code: "A9/B9",   name: "3. Inference (Menyimpulkan)", taxonomy: "C5 (Mengevaluasi)", maxScore: 4 },
+  { id: "10", code: "A10/B10", name: "4. Advanced Clarification (Klarifikasi Lanjut)", taxonomy: "C5 (Mengevaluasi)", maxScore: 4 },
+  { id: "11", code: "A11/B11", name: "4. Advanced Clarification (Klarifikasi Lanjut)", taxonomy: "C5 (Mengevaluasi)", maxScore: 4 },
+  { id: "12", code: "A12/B12", name: "4. Advanced Clarification (Klarifikasi Lanjut)", taxonomy: "C5 (Mengevaluasi)", maxScore: 4 },
+  { id: "13", code: "A13/B13", name: "5. Strategy and Tactics (Strategi dan Taktik)", taxonomy: "C5 (Mengevaluasi)", maxScore: 4 },
+  { id: "14", code: "A14/B14", name: "5. Strategy and Tactics (Strategi dan Taktik)", taxonomy: "C6 (Mencipta)", maxScore: 4 },
+  { id: "15", code: "A15/B15", name: "5. Strategy and Tactics (Strategi dan Taktik)", taxonomy: "C6 (Mencipta)", maxScore: 4 },
 ];
 
 export function clampScore(value: number, maxScore: number): number {

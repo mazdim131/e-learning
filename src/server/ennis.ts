@@ -18,6 +18,8 @@ export type SpeedGraderPayload = {
   moduleTitle: string | null;
   // scores[studentId][indicatorId] = { pretest, posttest }
   scores: Record<string, Record<string, { pretest: number | null; posttest: number | null }>>;
+  // answers[studentId] = { pretest: {...}, posttest: {...} }
+  answers: Record<string, { pretest: Record<string, string>; posttest: Record<string, string> }>;
 };
 
 export async function assertTeacherOwnsAssessment(assessmentId: bigint, teacherUserId: bigint) {
@@ -34,13 +36,14 @@ export async function assertTeacherOwnsAssessment(assessmentId: bigint, teacherU
 export async function getIndicators(): Promise<EnnisIndicatorDef[]> {
   try {
     const rows = await prisma.ennisIndicator.findMany({ orderBy: [{ groupNo: "asc" }, { code: "asc" }] });
-    if (rows.length > 0) {
+    // Gunakan data DB hanya jika sudah 15 butir (format per-soal). Jika masih 5 indikator lama, pakai default 15 butir.
+    if (rows.length >= 15) {
       return rows.map((r) => ({
         id: r.id.toString(),
         code: String(r.code),
         name: r.name,
         taxonomy: r.description ?? undefined,
-        maxScore: 12,
+        maxScore: 4,
       }));
     }
   } catch {
@@ -81,10 +84,14 @@ export async function loadSpeedGraderData(moduleId?: string): Promise<SpeedGrade
   let pretestAssessmentId: string | null = null;
   let posttestAssessmentId: string | null = null;
   const scores: SpeedGraderPayload["scores"] = {};
-  for (const s of students) scores[s.id] = {};
+  const answers: SpeedGraderPayload["answers"] = {};
+  for (const s of students) {
+    scores[s.id] = {};
+    answers[s.id] = { pretest: {}, posttest: {} };
+  }
 
   if (!moduleRow) {
-    return { indicators, students, pretestAssessmentId, posttestAssessmentId, moduleTitle: null, scores };
+    return { indicators, students, pretestAssessmentId, posttestAssessmentId, moduleTitle: null, scores, answers };
   }
 
   // find or create pretest/posttest assessments for module
@@ -112,12 +119,13 @@ export async function loadSpeedGraderData(moduleId?: string): Promise<SpeedGrade
 
   const attempts = await prisma.assessmentAttempt.findMany({
     where: { assessmentId: { in: [pre.id, post.id] } },
-    select: { assessmentId: true, studentId: true, scoreByIndicator: true },
+    select: { assessmentId: true, studentId: true, scoreByIndicator: true, answers: true },
   });
 
   for (const at of attempts) {
     const sid = at.studentId.toString();
     if (!scores[sid]) scores[sid] = {};
+    if (!answers[sid]) answers[sid] = { pretest: {}, posttest: {} };
     const map = (at.scoreByIndicator && typeof at.scoreByIndicator === "object" && !Array.isArray(at.scoreByIndicator))
       ? (at.scoreByIndicator as Record<string, unknown>)
       : {};
@@ -128,6 +136,14 @@ export async function loadSpeedGraderData(moduleId?: string): Promise<SpeedGrade
       const prev = scores[sid][ind.id] ?? { pretest: null, posttest: null };
       scores[sid][ind.id] = { ...prev, [phase]: val } as { pretest: number | null; posttest: number | null };
     }
+
+    const ansRaw = (at.answers && typeof at.answers === "object" && !Array.isArray(at.answers))
+      ? (at.answers as Record<string, unknown>) : {};
+    const cleanAns: Record<string, string> = {};
+    for (const [k, v] of Object.entries(ansRaw)) {
+      if (typeof v === "string") cleanAns[k] = v;
+    }
+    answers[sid][phase] = cleanAns;
   }
 
   // ensure all indicator keys exist
@@ -137,5 +153,5 @@ export async function loadSpeedGraderData(moduleId?: string): Promise<SpeedGrade
     }
   }
 
-  return { indicators, students, pretestAssessmentId, posttestAssessmentId, moduleTitle: moduleRow.title, scores };
+  return { indicators, students, pretestAssessmentId, posttestAssessmentId, moduleTitle: moduleRow.title, scores, answers };
 }

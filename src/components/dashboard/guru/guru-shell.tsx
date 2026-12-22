@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   ListChecks,
   LogOut,
+  LoaderCircle,
   SlidersHorizontal,
   X,
 } from "lucide-react"
@@ -89,12 +90,16 @@ export function GuruShell({ children }: { children: React.ReactNode }) {
   const initials = getInitials(profileName)
 
   async function handleLogout() {
+    if (loggingOut) return
     setLoggingOut(true)
     try {
-      await fetch("/api/auth/logout", { method: "POST" })
+      await fetch("/api/auth/logout", { method: "POST", cache: "no-store" })
+    } catch {
+      // tetap lanjut redirect
     } finally {
       router.replace("/login")
       router.refresh()
+      setTimeout(() => { window.location.href = "/login" }, 800)
     }
   }
 
@@ -120,7 +125,7 @@ export function GuruShell({ children }: { children: React.ReactNode }) {
                   </div>
                   <div>
                     <p className="text-[15px] font-bold leading-tight text-[#1F2937]">SMP Islam Binakheir</p>
-                    <p className="mt-0.5 text-xs text-[#6B7280]">Calm Focus Lab • IX</p>
+                    <p className="mt-0.5 text-xs text-[#6B7280]">EduGuru • IPA</p>
                   </div>
                 </div>
                 <button
@@ -186,7 +191,7 @@ export function GuruShell({ children }: { children: React.ReactNode }) {
                     className="inline-flex size-8 items-center justify-center rounded-lg text-[#6B7280] hover:bg-[#FAF8F4] hover:text-[#1F2937] disabled:opacity-60"
                     aria-label="Keluar"
                   >
-                    <LogOut className="size-4" />
+                    {loggingOut ? <LoaderCircle className="size-4 animate-spin" /> : <LogOut className="size-4" />}
                   </button>
                 </div>
               </div>

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Maximize } from "lucide-react";
+import { CheckCircle2, Maximize, LoaderCircle } from "lucide-react";
 import { submitAssessmentAnswersAction } from "./actions";
 import { logAssessmentViolationAction } from "./violation-actions";
 
@@ -285,7 +285,7 @@ export default function AsesmenClient({
       {questions.length > 0 ? (
         <div className="flex justify-end">
           <button type="submit" disabled={busy} className="inline-flex items-center gap-2 rounded-full bg-[#0F766E] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#115E59] disabled:opacity-60">
-            {busy ? "Menyimpan..." : "Simpan Jawaban"}
+            {busy ? <><LoaderCircle className="size-4 animate-spin" /> Menyimpan...</> : "Simpan Jawaban"}
           </button>
         </div>
       ) : null}

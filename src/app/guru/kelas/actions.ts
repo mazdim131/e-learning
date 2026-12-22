@@ -309,9 +309,9 @@ export async function createClassAction(input: {
 
   if (!schoolEdu) {
     const edu = await prisma.educationLevel.upsert({
-      where: { code: "UMUM" },
+      where: { code: "" },
       update: {},
-      create: { code: "UMUM", name: "Umum" },
+      create: { code: "", name: "" },
       select: { id: true },
     });
     schoolEdu = await prisma.schoolEducationLevel.create({

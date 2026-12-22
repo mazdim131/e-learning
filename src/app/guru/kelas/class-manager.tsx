@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Plus } from "lucide-react";
+import { Plus, LoaderCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { createClassAction } from "./actions";
 
@@ -75,7 +75,7 @@ export function ClassManager({ initialClasses }: { initialClasses: ClassRow[] })
         </div>
         <div className="flex items-end">
           <button type="submit" disabled={busy} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0F766E] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#115E59] disabled:opacity-60 sm:w-auto">
-            <Plus className="size-4" /> {busy ? "Menyimpan..." : "Tambah Kelas"}
+            {busy ? <LoaderCircle className="size-4 animate-spin" /> : <Plus className="size-4" />} {busy ? "Menyimpan..." : "Tambah Kelas"}
           </button>
         </div>
       </form>

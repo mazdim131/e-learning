@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { KeyRound, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { KeyRound, Pencil, Plus, Search, Trash2, X, LoaderCircle } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import {
@@ -10,6 +10,7 @@ import {
   resetStudentPinAction,
   updateStudentAction,
 } from "./actions";
+import { setSessionControlAction } from "./session-actions";
 
 export type DbStudent = {
   id: string;
@@ -48,12 +49,12 @@ const STORAGE_KEY = "calm-focus-lab-kelas-sesi-v1";
 const META_KEY = "calm-focus-lab-student-meta-v1";
 
 const DEFAULT_SESSIONS: SessionItem[] = [
-  { id: "lkpd-1", code: "LKPD 1", title: "Apa Isi Jajananku?", isOpen: true },
-  { id: "lkpd-2", code: "LKPD 2", title: "Layak Dimakan atau Tidak?", isOpen: true },
-  { id: "lkpd-3", code: "LKPD 3", title: "Vape Itu Cuma Uap Air, Kan?", isOpen: true },
-  { id: "lkpd-4", code: "LKPD 4", title: "Apa Keputusanku?", isOpen: false },
-  { id: "pre", code: "PRE", title: "Pretest Berpikir Kritis", isOpen: true },
-  { id: "post", code: "POST", title: "Posttest Berpikir Kritis", isOpen: false },
+  { id: "lkpd-1", code: "LKPD 1", title: "Apa Isi Jajananku? — Klasifikasi Zat Aditif & Kode INS", isOpen: true },
+  { id: "lkpd-2", code: "LKPD 2", title: "Layak Dimakan atau Tidak? — Uji Kertas Kunyit & Kalkulator ADI", isOpen: true },
+  { id: "lkpd-3", code: "LKPD 3", title: "Vape Itu Cuma Uap Air, Kan? — Penyelidikan Jigsaw Zat Adiktif", isOpen: true },
+  { id: "lkpd-4", code: "LKPD 4", title: "Apa Keputusanku? — Matriks Keputusan & Komitmen", isOpen: false },
+  { id: "pretest", code: "PRETEST", title: "Pretest — Tes Berpikir Kritis (Ennis) Bentuk A", isOpen: true },
+  { id: "posttest", code: "POSTTEST", title: "Posttest — Tes Berpikir Kritis (Ennis) Bentuk B", isOpen: false },
 ];
 
 const PRETEST_OPTIONS = [
@@ -106,10 +107,12 @@ export default function KelasSesiClient({
   initialStudents,
   classes,
   dbError,
+  initialSessionControls,
 }: {
   initialStudents: DbStudent[];
   classes: ClassOption[];
   dbError: string | null;
+  initialSessionControls?: { id: string; isOpen: boolean }[];
 }) {
   const [sessions, setSessions] = React.useState<SessionItem[]>(DEFAULT_SESSIONS);
   const [students, setStudents] = React.useState<DbStudent[]>(initialStudents);
@@ -132,23 +135,28 @@ export default function KelasSesiClient({
   const [notice, setNotice] = React.useState<{ title: string; message: string } | null>(null);
   const [deleteTarget, setDeleteTarget] = React.useState<StudentView | null>(null);
   const [deleting, setDeleting] = React.useState(false);
+  const [resettingId, setResettingId] = React.useState<string | null>(null);
 
   React.useEffect(() => {
+    // Sesi (buka/tutup) sekarang dari server (DB) agar berlaku ke murid.
+    if (initialSessionControls?.length) {
+      const map = new Map(initialSessionControls.map((s) => [s.id, !!s.isOpen]));
+      setSessions((prev) => prev.map((s) => ({ ...s, isOpen: map.has(s.id) ? !!map.get(s.id) : s.isOpen })));
+    }
     const saved = loadSessions();
-    if (saved?.sessions?.length) setSessions(saved.sessions);
     if (saved?.pretestPackage) setPretestPackage(saved.pretestPackage);
     if (saved?.posttestPackage) setPosttestPackage(saved.posttestPackage);
     setMeta(loadMeta());
     setHydrated(true);
-  }, []);
+  }, [initialSessionControls]);
 
   React.useEffect(() => {
     if (!hydrated) return;
     window.localStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify({ sessions, pretestPackage, posttestPackage })
+      JSON.stringify({ pretestPackage, posttestPackage })
     );
-  }, [sessions, pretestPackage, posttestPackage, hydrated]);
+  }, [pretestPackage, posttestPackage, hydrated]);
 
   React.useEffect(() => {
     // sync when server re-renders with fresh data
@@ -176,8 +184,17 @@ export default function KelasSesiClient({
     });
   }, [rows, query]);
 
-  const toggleSession = (id: string) => {
-    setSessions((prev) => prev.map((s) => (s.id === id ? { ...s, isOpen: !s.isOpen } : s)));
+  const toggleSession = async (id: string) => {
+    const current = sessions.find((s) => s.id === id);
+    const nextOpen = !(current?.isOpen ?? false);
+    setSessions((prev) => prev.map((s) => (s.id === id ? { ...s, isOpen: nextOpen } : s)));
+    try {
+      await setSessionControlAction({ id, isOpen: nextOpen });
+    } catch {
+      // rollback on failure
+      setSessions((prev) => prev.map((s) => (s.id === id ? { ...s, isOpen: !nextOpen } : s)));
+      setNotice({ title: "Gagal menyimpan pengaturan sesi", message: "Cek koneksi/database lalu coba lagi." });
+    }
   };
 
   const toggleConsent = (student: StudentView) => {
@@ -274,15 +291,20 @@ export default function KelasSesiClient({
   };
 
   const handleResetPin = async (student: StudentView) => {
-    const res = await resetStudentPinAction({ id: student.id });
-    if (!res.ok) {
-      setNotice({ title: "Gagal reset PIN", message: res.error });
-      return;
+    setResettingId(student.id);
+    try {
+      const res = await resetStudentPinAction({ id: student.id });
+      if (!res.ok) {
+        setNotice({ title: "Gagal reset PIN", message: res.error });
+        return;
+      }
+      setNotice({
+        title: "PIN berhasil direset",
+        message: `PIN baru untuk ${res.data.fullName} (${res.data.loginId}) adalah: ${res.data.pin}\n\nSimpan dan bagikan PIN ini secara aman. PIN tidak ditampilkan lagi.`,
+      });
+    } finally {
+      setResettingId(null);
     }
-    setNotice({
-      title: "PIN berhasil direset",
-      message: `PIN baru untuk ${res.data.fullName} (${res.data.loginId}) adalah: ${res.data.pin}\n\nSimpan dan bagikan PIN ini secara aman. PIN tidak ditampilkan lagi.`,
-    });
   };
 
   const confirmDelete = async () => {
@@ -374,46 +396,6 @@ export default function KelasSesiClient({
               </button>
             </div>
           ))}
-        </div>
-
-        <div className="my-6 border-t border-[#E7E2D9]" />
-
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div>
-            <label htmlFor="pretest-package" className="mb-1.5 block text-xs font-medium text-[#6B7280]">
-              Bentuk Soal Pretest Ennis
-            </label>
-            <select
-              id="pretest-package"
-              value={pretestPackage}
-              onChange={(e) => setPretestPackage(e.target.value)}
-              className="w-full rounded-xl border border-[#E7E2D9] bg-[#FAF8F4] px-4 py-2.5 text-sm text-[#1F2937] outline-none focus:border-[#0F766E]"
-            >
-              {PRETEST_OPTIONS.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="posttest-package" className="mb-1.5 block text-xs font-medium text-[#6B7280]">
-              Bentuk Soal Posttest Ennis
-            </label>
-            <select
-              id="posttest-package"
-              value={posttestPackage}
-              onChange={(e) => setPosttestPackage(e.target.value)}
-              className="w-full rounded-xl border border-[#E7E2D9] bg-[#FAF8F4] px-4 py-2.5 text-sm text-[#1F2937] outline-none focus:border-[#0F766E]"
-            >
-              {POSTTEST_OPTIONS.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
-          </div>
         </div>
       </section>
 
@@ -507,11 +489,12 @@ export default function KelasSesiClient({
                         <button
                           type="button"
                           onClick={() => handleResetPin(student)}
-                          className="inline-flex size-8 items-center justify-center rounded-lg text-[#6B7280] transition-colors hover:bg-[#F0FDFA] hover:text-[#0F766E]"
+                          disabled={resettingId===student.id}
+                          className="inline-flex size-8 items-center justify-center rounded-lg text-[#6B7280] transition-colors hover:bg-[#F0FDFA] hover:text-[#0F766E] disabled:opacity-60"
                           aria-label={`Reset PIN ${student.fullName}`}
                           title="Reset PIN"
                         >
-                          <KeyRound className="size-4" />
+                          {resettingId===student.id ? <LoaderCircle className="size-4 animate-spin" /> : <KeyRound className="size-4" />}
                         </button>
                         <button
                           type="button"
@@ -654,9 +637,9 @@ export default function KelasSesiClient({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-full bg-[#0F766E] px-4 py-2 text-sm font-semibold text-white hover:bg-[#115E59] disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#0F766E] px-4 py-2 text-sm font-semibold text-white hover:bg-[#115E59] disabled:opacity-60"
                 >
-                  {saving ? "Menyimpan..." : editingId ? "Simpan Perubahan" : "Tambah Murid"}
+                  {saving ? <><LoaderCircle className="size-4 animate-spin" /> Menyimpan...</> : editingId ? "Simpan Perubahan" : "Tambah Murid"}
                 </button>
               </div>
             </form>
@@ -691,9 +674,9 @@ export default function KelasSesiClient({
                 type="button"
                 onClick={confirmDelete}
                 disabled={deleting}
-                className="rounded-full bg-[#E11D48] px-4 py-2 text-sm font-semibold text-white hover:bg-[#BE123C] disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-full bg-[#E11D48] px-4 py-2 text-sm font-semibold text-white hover:bg-[#BE123C] disabled:opacity-60"
               >
-                {deleting ? "Menghapus..." : "Hapus"}
+                {deleting ? <><LoaderCircle className="size-4 animate-spin" /> Menghapus...</> : "Hapus"}
               </button>
             </div>
           </div>

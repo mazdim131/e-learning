@@ -21,18 +21,19 @@ export async function POST(request: Request) {
     return badRequest("Body request tidak valid.");
   }
 
-  const loginId = typeof body.loginId === "string" ? body.loginId.trim() : "";
+  const loginIdRaw = typeof body.loginId === "string" ? body.loginId.trim() : "";
   const password = typeof body.password === "string" ? body.password : "";
 
-  if (!loginId || !password) {
+  if (!loginIdRaw || !password) {
     return badRequest("ID login dan kata sandi wajib diisi.");
   }
-  if (loginId.length > 100 || password.length > 200) {
+  if (loginIdRaw.length > 100 || password.length > 200) {
     return badRequest("Input tidak valid.");
   }
 
-  const user = await prisma.user.findUnique({
-    where: { loginId },
+  // Case-insensitive lookup: accept "guru01" / "GURU01" / "Guru01"
+  const user = await prisma.user.findFirst({
+    where: { loginId: { equals: loginIdRaw, mode: "insensitive" } },
     select: {
       id: true,
       fullName: true,

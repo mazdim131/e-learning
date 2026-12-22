@@ -2,7 +2,6 @@ import Link from "next/link"
 import {
   FilePlus2,
   FlaskConical,
-  Plus,
   UserPlus,
 } from "lucide-react"
 
@@ -15,13 +14,6 @@ const actions = [
     href: "/guru/modul",
   },
   {
-    label: "Buat Tugas / Tes",
-    description: "Kuis atau assessment",
-    icon: Plus,
-    tone: "bg-[#316DE1]/10 text-[#316DE1]",
-    href: "/guru/tugas",
-  },
-  {
     label: "Kelola Modul & Materi",
     description: "Video, PDF, PPT",
     icon: FlaskConical,
@@ -29,7 +21,7 @@ const actions = [
     href: "/guru/modul",
   },
   {
-    label: "Undang / Tambah Siswa",
+    label: "Tambah Siswa",
     description: "Tambah ke kelas",
     icon: UserPlus,
     tone: "bg-[#1F994D]/10 text-[#1F994D]",

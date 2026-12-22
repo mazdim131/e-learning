@@ -41,6 +41,7 @@ export async function logAssessmentViolationAction(input: {
   const detail = clean(input.detail, 500) || null;
 
   try {
+    await prisma.$executeRawUnsafe(`CREATE TABLE IF NOT EXISTS assessment_violations (id bigserial primary key, assessment_id bigint not null, student_id bigint not null, event_type varchar(50) not null, detail text, occurred_at timestamptz not null default now())`);
     await prisma.$executeRaw`
       INSERT INTO assessment_violations (assessment_id, student_id, event_type, detail, occurred_at)
       VALUES (${assessmentId}, ${user.id}, ${eventType}, ${detail}, NOW())

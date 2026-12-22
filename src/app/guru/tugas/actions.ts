@@ -72,12 +72,18 @@ export async function deleteAssessmentAction(input: { id: string }) {
   const a = await prisma.assessment.findUnique({ where: { id: assessmentId }, select: { id: true, module: { select: { ownerId: true } } } });
   if (!a || a.module.ownerId !== user.id) return { ok: false as const, error: "Assessment tidak ditemukan." };
 
-  // Hapus data turunan dulu agar tidak kena FK constraint (attempts/items).
-  await prisma.$transaction([
-    prisma.assessmentAttempt.deleteMany({ where: { assessmentId } }),
-    prisma.assessmentItem.deleteMany({ where: { assessmentId } }),
-    prisma.assessment.delete({ where: { id: assessmentId } }),
-  ]);
+  try {
+    // Hapus data turunan dulu agar tidak kena FK constraint (violations/attempts/items).
+    await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`DELETE FROM assessment_violations WHERE assessment_id = ${assessmentId}`.catch(() => {});
+      await tx.assessmentAttempt.deleteMany({ where: { assessmentId } });
+      await tx.assessmentItem.deleteMany({ where: { assessmentId } });
+      await tx.assessment.delete({ where: { id: assessmentId } });
+    });
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : "Gagal menghapus assessment.";
+    return { ok: false as const, error: msg };
+  }
 
   revalidatePath("/guru/tugas");
   revalidatePath("/guru/dashboard");

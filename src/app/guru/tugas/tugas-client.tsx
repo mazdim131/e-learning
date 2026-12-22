@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FileQuestion, Plus, Trash2 } from "lucide-react";
+import { FileQuestion, Plus, Trash2, LoaderCircle } from "lucide-react";
 import { createAssessmentAction, deleteAssessmentAction, updateAssessmentStatusAction } from "./actions";
 
 export type AssessmentRow = {
@@ -31,6 +31,7 @@ export default function TugasClient({
   const [type, setType] = React.useState("tugas");
   const [phase, setPhase] = React.useState("formative");
   const [busy, setBusy] = React.useState(false);
+  const [deletingId, setDeletingId] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
 
   async function create(e: React.FormEvent) {
@@ -52,9 +53,18 @@ export default function TugasClient({
 
   async function remove(id: string) {
     if (!confirm("Hapus tugas/assessment ini?")) return;
-    const res = await deleteAssessmentAction({ id });
-    if (!res.ok) { setNotice({ type: "err", text: res.error }); return; }
-    router.refresh();
+    setDeletingId(id);
+    setNotice(null);
+    try {
+      const res = await deleteAssessmentAction({ id });
+      if (!res.ok) { setNotice({ type: "err", text: res.error }); return; }
+      setNotice({ type: "ok", text: "Tugas/assessment berhasil dihapus." });
+      router.refresh();
+    } catch {
+      setNotice({ type: "err", text: "Gagal menghapus tugas/assessment." });
+    } finally {
+      setDeletingId(null);
+    }
   }
 
   return (
@@ -97,7 +107,7 @@ export default function TugasClient({
           </div>
           <div className="flex items-end">
             <button type="submit" disabled={busy || !moduleId} className="inline-flex items-center gap-2 rounded-full bg-[#0F766E] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#115E59] disabled:opacity-60">
-              <Plus className="size-4" /> {busy ? "Menyimpan..." : "Buat"}
+              {busy ? <LoaderCircle className="size-4 animate-spin" /> : <Plus className="size-4" />} {busy ? "Menyimpan..." : "Buat"}
             </button>
           </div>
         </form>
@@ -141,8 +151,8 @@ export default function TugasClient({
                       <Link href={`/guru/tugas/${a.id}/pertanyaan`} className="inline-flex items-center gap-1 rounded-lg border border-[#E7E2D9] bg-white px-2.5 py-1.5 text-xs font-medium text-[#1F2937] hover:bg-[#FAF8F4]">
                         <FileQuestion className="size-3.5" /> Pertanyaan
                       </Link>
-                      <button type="button" onClick={() => void remove(a.id)} className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs text-[#DC1E4C] hover:bg-red-50">
-                        <Trash2 className="size-3.5" /> Hapus
+                      <button type="button" disabled={deletingId===a.id} onClick={() => void remove(a.id)} className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs text-[#DC1E4C] hover:bg-red-50 disabled:opacity-60">
+                        {deletingId===a.id ? <LoaderCircle className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />} {deletingId===a.id ? "Menghapus..." : "Hapus"}
                       </button>
                     </div>
                   </td>
