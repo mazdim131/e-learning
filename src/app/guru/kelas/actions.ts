@@ -28,7 +28,7 @@ export async function listStudentsAction(): Promise<ActionResult<StudentRow[]>> 
   const students = await prisma.user.findMany({
     where: {
       role: "student",
-      ...(teacher.schoolId ? { schoolId: teacher.schoolId } : {}),
+      ...(teacher.schoolId ? { OR: [{ schoolId: teacher.schoolId }, { schoolId: null }] } : {}),
     },
     select: {
       id: true, loginId: true, fullName: true, isActive: true,

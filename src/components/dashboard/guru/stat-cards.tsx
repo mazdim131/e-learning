@@ -62,7 +62,13 @@ export async function StatCards() {
   if (user) {
     try {
       const [s, m, a, p] = await Promise.all([
-        prisma.user.count({ where: { role: "student", isActive: true, ...(user.schoolId ? { schoolId: user.schoolId } : {}) } }),
+        prisma.user.count({
+          where: {
+            role: "student",
+            isActive: true,
+            ...(user.schoolId ? { OR: [{ schoolId: user.schoolId }, { schoolId: null }] } : {}),
+          },
+        }),
         prisma.module.count({ where: { ownerId: user.id } }),
         prisma.assessment.count({ where: { module: { ownerId: user.id } } }),
         prisma.assessment.count({ where: { module: { ownerId: user.id }, status: { in: ["draft", "published"] } } }),

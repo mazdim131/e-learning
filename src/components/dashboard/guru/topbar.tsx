@@ -52,7 +52,7 @@ export function GuruTopbar({ title, subtitle, onMenuClick }: TopbarProps) {
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          <label className="relative hidden md:block">
+          {/* <label className="relative hidden md:block">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#6B7280]" />
             <input
               type="search"
@@ -67,12 +67,12 @@ export function GuruTopbar({ title, subtitle, onMenuClick }: TopbarProps) {
             aria-label="Cari"
           >
             <Search className="size-[18px]" />
-          </button>
+          </button> */}
 
-          <div className="hidden items-center gap-2 rounded-xl border border-[#E7E2D9] bg-white px-3 py-2 text-sm text-[#6B7280] lg:flex">
+          {/* <div className="hidden items-center gap-2 rounded-xl border border-[#E7E2D9] bg-white px-3 py-2 text-sm text-[#6B7280] lg:flex">
             <CalendarDays className="size-4 text-[#0F766E]" />
             <span className="whitespace-nowrap">Semester Genap</span>
-          </div>
+          </div> */}
 
           <button
             type="button"

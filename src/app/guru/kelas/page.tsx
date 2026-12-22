@@ -15,7 +15,10 @@ export default async function KelasSesiPage() {
   try {
     const [rows, classRows] = await Promise.all([
       prisma.user.findMany({
-        where: { role: "student", ...(user.schoolId ? { schoolId: user.schoolId } : {}) },
+        where: {
+          role: "student",
+          ...(user.schoolId ? { OR: [{ schoolId: user.schoolId }, { schoolId: null }] } : {}),
+        },
         select: {
           id: true,
           loginId: true,
