@@ -6,6 +6,9 @@ import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Eye, EyeOff, PauseCircle, P
 import { getLkpdById, LKPD_1, LKPD_2, LKPD_3, LKPD_4, LKPD_SCREENS, type Checkpoint, type LkpdMeta } from "@/lib/content/lkpd";
 import dynamic from "next/dynamic";
 const Bottle3D = dynamic(() => import("@/components/murid/bottle-3d").then(m => m.Bottle3D), { ssr: false, loading: () => <div className="rounded-2xl border border-[#DCEAE6] bg-white p-6 text-sm text-[#6B7280]">Memuat model 3D...</div> });
+const TurmericTest3D = dynamic(() => import("@/components/murid/turmeric-test-3d").then(m => m.TurmericTest3D), { ssr: false, loading: () => <div className="rounded-2xl border border-[#DCEAE6] bg-white p-6 text-sm text-[#6B7280]">Memuat simulasi 3D...</div> });
+const VapeAerosol3D = dynamic(() => import("@/components/murid/vape-aerosol-3d").then(m => m.VapeAerosol3D), { ssr: false, loading: () => <div className="rounded-2xl border border-[#DCEAE6] bg-white p-6 text-sm text-[#6B7280]">Memuat objek 3D...</div> });
+const DecisionBalance3D = dynamic(() => import("@/components/murid/decision-balance-3d").then(m => m.DecisionBalance3D), { ssr: false, loading: () => <div className="rounded-2xl border border-[#DCEAE6] bg-white p-6 text-sm text-[#6B7280]">Memuat neraca 3D...</div> });
 
 type Props = {
   user: { id: string; name: string };
@@ -317,8 +320,54 @@ function Screen1({content,answers,setAns,checkCheckpoint,checkpointOk,checkpoint
   return <div className="mt-5 space-y-5">
     {c.kasus?.title && <div className="rounded-xl bg-[#F7FAF9] border border-[#DCEAE6] p-4"><p className="font-medium text-[#1F2937]">{c.kasus.title}</p><p className="mt-2 text-sm leading-6 text-[#4B5563]">{c.kasus.narasi}</p></div>}
     {c.kasus?.komposisi && <Bottle3D title={c.kasus.title} composition={c.kasus.komposisi} />}
-    {Array.isArray(c.kasus) && <div className="space-y-3">{c.kasus.map((k:any)=><div key={k.kode||k.title} className="rounded-xl bg-[#F7FAF9] border border-[#DCEAE6] p-4"><p className="font-medium text-[#1F2937]">{k.kode?`Kasus ${k.kode}: `:""}{k.title||k.judul}</p><p className="mt-1 text-sm text-[#4B5563]">{k.deskripsi}</p>{k.fokus && <p className="mt-1 text-xs text-[#6B7280]">Fokus: {k.fokus}</p>}</div>)}</div>}
-    {c.dilema && <div className="space-y-3">{c.dilema.map((d:any)=><div key={d.kode} className="rounded-xl bg-[#F7FAF9] border border-[#DCEAE6] p-4"><p className="font-medium text-[#1F2937]">{d.title}</p><p className="mt-1 text-sm text-[#4B5563]">{d.deskripsi}</p><p className="mt-1 text-xs text-[#1B6463]">Luaran: {d.luaran}</p></div>)}</div>}
+    {Array.isArray(c.kasus) && !c.ujiKunyit && !c.bidangJigsaw && <div className="space-y-3">{c.kasus.map((k:any)=><div key={k.kode||k.title} className="rounded-xl bg-[#F7FAF9] border border-[#DCEAE6] p-4"><p className="font-medium text-[#1F2937]">{k.kode?`Kasus ${k.kode}: `:""}{k.title||k.judul}</p><p className="mt-1 text-sm text-[#4B5563]">{k.deskripsi}</p>{k.fokus && <p className="mt-1 text-xs text-[#6B7280]">Fokus: {k.fokus}</p>}</div>)}</div>}
+
+    {Array.isArray(c.kasus) && c.bidangJigsaw && (
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,340px)_minmax(0,1fr)] xl:items-start">
+        <div className="space-y-3">
+          <p className="text-sm font-medium text-[#1F2937]">Kasus pemantik</p>
+          {c.kasus.map((k:any)=>(
+            <div key={k.kode||k.title} className="rounded-xl bg-[#F7FAF9] border border-[#DCEAE6] p-4">
+              <p className="font-medium text-[#1F2937]">{k.title||k.judul}</p>
+              <p className="mt-1 text-sm leading-6 text-[#4B5563]">{k.deskripsi}</p>
+              {k.fokus && <p className="mt-1 text-xs text-[#6B7280]">Fokus: {k.fokus}</p>}
+            </div>
+          ))}
+        </div>
+        <VapeAerosol3D />
+      </div>
+    )}
+
+    {Array.isArray(c.kasus) && c.ujiKunyit && (
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,340px)_minmax(0,1fr)] xl:items-start">
+        <div className="space-y-3">
+          <p className="text-sm font-medium text-[#1F2937]">Pilih & pahami kasus kelompok</p>
+          {c.kasus.map((k:any)=>(
+            <div key={k.kode||k.title} className="rounded-xl bg-[#F7FAF9] border border-[#DCEAE6] p-4">
+              <p className="font-medium text-[#1F2937]">{k.kode?`Kasus ${k.kode}: `:""}{k.title||k.judul}</p>
+              <p className="mt-1 text-sm leading-6 text-[#4B5563]">{k.deskripsi}</p>
+              {k.fokus && <p className="mt-1 text-xs leading-5 text-[#6B7280]">Fokus: {k.fokus}</p>}
+            </div>
+          ))}
+        </div>
+        <TurmericTest3D />
+      </div>
+    )}
+    {c.dilema && (
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,340px)_minmax(0,1fr)] xl:items-start">
+        <div className="space-y-3">
+          <p className="text-sm font-medium text-[#1F2937]">Pilih dilema</p>
+          {c.dilema.map((d:any)=>(
+            <div key={d.kode} className="rounded-xl bg-[#F7FAF9] border border-[#DCEAE6] p-4">
+              <p className="font-medium text-[#1F2937]">{d.title}</p>
+              <p className="mt-1 text-sm leading-6 text-[#4B5563]">{d.deskripsi}</p>
+              <p className="mt-1 text-xs text-[#1B6463]">Luaran: {d.luaran}</p>
+            </div>
+          ))}
+        </div>
+        <DecisionBalance3D />
+      </div>
+    )}
     <div>
       <p className="text-sm font-medium text-[#1F2937]">Dugaan Awalku (jawab sendiri, tidak dinilai benar-salah)</p>
       <div className="mt-3 space-y-4">{(c.dugaanAwal||[]).map((q:string,i:number)=><div key={i}><FieldLabel>{i+1}. {q}</FieldLabel><TextArea value={answers[`dugaan_${i}`]||""} onChange={v=>setAns(`dugaan_${i}`,v)} placeholder="Tulis dugaanmu..." /></div>)}</div>
@@ -350,6 +399,8 @@ function Screen3({content,answers,setAns,checkCheckpoint,checkpointOk,checkpoint
     </tbody></table></div></div>}
 
     {c.tabel1Kolom && <div><FieldLabel>Tabel 1 — Klasifikasi Zat Aditif (isi minimal 3 baris, pisahkan kolom dengan " | ")</FieldLabel><p className="mb-2 text-xs text-[#6B7280]">Format: Nama Merk | Nama Bahan | Kode INS | Golongan | Fungsi | Alami/Sintetis</p><TextArea rows={6} value={answers.tabel1||""} onChange={v=>setAns("tabel1",v)} placeholder={"Contoh:\nMinuman Biru Raka | Sukralosa | 955 | Pemanis | Memberi rasa manis | Sintetis\nMinuman Biru Raka | Biru berlian FCF | 133 | Pewarna | Memberi warna biru | Sintetis"} /></div>}
+
+    {c.ujiKunyit && <TurmericTest3D />}
 
     {c.ujiKunyit && <div className="rounded-xl border border-[#E5DCD3] p-4"><p className="text-sm font-medium text-[#1F2937]">Tabel 2 — Uji Kertas Kunyit</p><p className="mt-1 text-sm text-[#6B7280]">Kontrol negatif: {c.ujiKunyit.kontrolNegatif}. Kontrol positif: {c.ujiKunyit.kontrolPositif}.</p><div className="mt-3 space-y-3"><div><FieldLabel>Hasil kontrol negatif</FieldLabel><Input value={answers.uji_negatif||""} onChange={v=>setAns("uji_negatif",v)} placeholder="Warna/hasil..." /></div><div><FieldLabel>Hasil kontrol positif</FieldLabel><Input value={answers.uji_positif||""} onChange={v=>setAns("uji_positif",v)} placeholder="Warna/hasil..." /></div><div><FieldLabel>Hasil sampel kelompok (warna + interpretasi)</FieldLabel><TextArea value={answers.uji_sampel||""} onChange={v=>setAns("uji_sampel",v)} /></div></div></div>}
 
