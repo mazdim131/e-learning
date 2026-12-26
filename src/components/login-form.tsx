@@ -74,8 +74,17 @@ export function LoginForm({ className }: { className?: string }) {
         data.user.role === "guru"
           ? "/guru/dashboard"
           : data.user.role === "murid"
-            ? "/murid/dashboard"
+            ? "/murid/lkpd/lkpd-1"
             : "/peneliti/dashboard"
+
+      // Pemicu fullscreen pada gesture submit login murid (best-effort; browser bisa menolak).
+      if (data.user.role === "murid" && typeof document !== "undefined" && !document.fullscreenElement) {
+        try {
+          await document.documentElement.requestFullscreen()
+        } catch {
+          // Diabaikan: murid bisa aktifkan fullscreen lewat tombol "Yuk Kita Mulai" / banner.
+        }
+      }
 
       setStatus("Berhasil masuk. Mengalihkan...")
       router.replace(destination)

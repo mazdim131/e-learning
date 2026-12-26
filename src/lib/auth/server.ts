@@ -83,7 +83,7 @@ export async function requireRole(roles: SessionRole[]): Promise<CurrentUser> {
       user.role === "guru"
         ? "/guru/dashboard"
         : user.role === "murid"
-          ? "/murid/dashboard"
+          ? "/murid/lkpd/lkpd-1"
           : "/peneliti/dashboard";
     redirect(target);
   }
