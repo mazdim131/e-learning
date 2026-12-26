@@ -1,5 +1,6 @@
 import Link from "next/link"
 import {
+  ClipboardCheck,
   FilePlus2,
   FlaskConical,
   UserPlus,
@@ -26,6 +27,13 @@ const actions = [
     icon: UserPlus,
     tone: "bg-[#1F994D]/10 text-[#1F994D]",
     href: "/guru/kelas",
+  },
+  {
+    label: "Tes Ennis (Pre/Post)",
+    description: "SpeedGrader & skor indikator",
+    icon: ClipboardCheck,
+    tone: "bg-[#316DE1]/10 text-[#316DE1]",
+    href: "/guru/tes-ennis",
   },
 ]
 

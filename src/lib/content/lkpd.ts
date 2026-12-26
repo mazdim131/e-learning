@@ -70,12 +70,12 @@ export type LkpdScreen = {
 };
 
 export const LKPD_SCREENS: LkpdScreen[] = [
-  { id: "s0", label: "Layar 0", title: "Persiapan", type: "persiapan", durationMin: 3 },
-  { id: "s1", label: "Layar 1", title: "Orientasi pada Masalah", type: "orientasi", durationMin: 7 },
-  { id: "s2", label: "Layar 2", title: "Mengorganisasikan Murid", type: "organisasi", durationMin: 5 },
-  { id: "s3", label: "Layar 3", title: "Membimbing Penyelidikan", type: "penyelidikan", durationMin: 20 },
-  { id: "s4", label: "Layar 4", title: "Mengembangkan & Menyajikan Hasil", type: "hasil", durationMin: 7 },
-  { id: "s5", label: "Layar 5", title: "Analisis, Evaluasi & Refleksi", type: "evaluasi", durationMin: 3 },
+  { id: "s0", label: "0. Persiapan", title: "Persiapan", type: "persiapan", durationMin: 3 },
+  { id: "s1", label: "1. Orientasi", title: "Orientasi pada Masalah", type: "orientasi", durationMin: 7 },
+  { id: "s2", label: "2. Organisasi", title: "Mengorganisasikan Murid", type: "organisasi", durationMin: 5 },
+  { id: "s3", label: "3. Penyelidikan", title: "Membimbing Penyelidikan", type: "penyelidikan", durationMin: 20 },
+  { id: "s4", label: "4. Hasil Karya", title: "Mengembangkan & Menyajikan Hasil", type: "hasil", durationMin: 7 },
+  { id: "s5", label: "5. Evaluasi", title: "Analisis, Evaluasi & Refleksi", type: "evaluasi", durationMin: 3 },
 ];
 
 export const LKPD_1 = {
@@ -131,9 +131,9 @@ export const LKPD_1 = {
     "Lainnya",
   ],
   analisis: [
-    "Produk mana yang paling banyak mengandung zat aditif sintetis? Tunjukkan buktinya dari Tabel 1. (Sebutkan nama merk produk & jumlah zat sintetisnya.)",
-    "Pilih satu zat aditif dari tabelmu. Mengapa produsen menambahkannya, dan apa yang terjadi jika zat itu tidak ditambahkan? (Tuliskan nama zat, alasan produsen, & dampaknya pada produk.)",
-    "Kembali ke minuman Raka. Zat apa yang membuatnya manis dan berwarna biru? Gunakan data dari Kartu Info 1. (Sebutkan nama bahan & kode INS berdasarkan Kartu Info 1.)",
+    "Produk mana yang paling banyak mengandung zat aditif sintetis? Tunjukkan buktinya dari Tabel 1.",
+    "Pilih satu zat aditif dari tabelmu. Mengapa produsen menambahkannya, dan apa yang terjadi jika zat itu tidak ditambahkan?",
+    "Kembali ke minuman Raka. Zat apa yang membuatnya manis dan berwarna biru? Gunakan data dari Kartu Info 1.",
     "Salsa berkata, \"Pokoknya semua yang sintetis itu racun, yang alami pasti aman.\" Setujukah kamu? Jelaskan dengan Klaim + Bukti + Alasan Ilmiah (Kartu Info 1).",
   ],
   checkpoint2: {
