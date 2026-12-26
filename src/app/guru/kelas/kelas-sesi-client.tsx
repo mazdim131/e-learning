@@ -19,6 +19,7 @@ export type DbStudent = {
   isActive: boolean;
   classId: string;
   className: string;
+  groupName: string;
 };
 
 type ClassOption = { id: string; name: string };
@@ -166,7 +167,7 @@ export default function KelasSesiClient({
   const rows: StudentView[] = React.useMemo(() => {
     return students.map((s) => ({
       ...s,
-      group: meta[s.id]?.group ?? "-",
+      group: s.groupName || meta[s.id]?.group || "-",
       consent: meta[s.id]?.consent ?? false,
     }));
   }, [students, meta]);
@@ -223,7 +224,7 @@ export default function KelasSesiClient({
     setForm({
       loginId: student.loginId,
       fullName: student.fullName,
-      group: student.group === "-" ? "" : student.group,
+      group: student.groupName || (student.group === "-" ? "" : student.group),
       consent: student.consent,
       classId: student.classId ?? "",
     });
@@ -254,7 +255,7 @@ export default function KelasSesiClient({
 
     try {
       if (editingId) {
-        const res = await updateStudentAction({ id: editingId, loginId, fullName, classId });
+        const res = await updateStudentAction({ id: editingId, loginId, fullName, classId, groupName: group });
         if (!res.ok) {
           setFormError(res.error);
           return;
@@ -267,7 +268,7 @@ export default function KelasSesiClient({
         });
         setModalOpen(false);
       } else {
-        const res = await createStudentAction({ loginId, fullName, classId });
+        const res = await createStudentAction({ loginId, fullName, classId, groupName: group });
         if (!res.ok) {
           setFormError(res.error);
           return;

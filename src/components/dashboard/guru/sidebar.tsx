@@ -97,9 +97,9 @@ export function GuruSidebar() {
           </div>
           <div className="min-w-0">
             <p className="truncate text-[15px] font-bold leading-tight text-[#1F2937]">
-              SMP Islam Binakheir
+              E-modul IPA
             </p>
-            <p className="mt-0.5 truncate text-xs text-[#6B7280]">Lab Pembelajaran</p>
+            <p className="mt-0.5 truncate text-xs text-[#6B7280]">Lab Pembelajaran IPA</p>
           </div>
         </Link>
       </div>
@@ -153,7 +153,8 @@ export function GuruSidebar() {
             {initials}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-[#1F2937]">{profileName}</p>
+            {/* <p className="truncate text-sm font-semibold text-[#1F2937]">{profileName}</p> */}
+            <p className="truncate text-sm font-semibold text-[#1F2937]">Guru</p>
             <p className="truncate text-xs text-[#6B7280]">{profileSubtitle}</p>
           </div>
           <button

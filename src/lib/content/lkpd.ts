@@ -65,17 +65,17 @@ export type LkpdScreen = {
   id: string;
   label: string;
   title: string;
-  type: "persiapan" | "orientasi" | "organisasi" | "penyelidikan" | "hasil" | "evaluasi";
+  type: "persiapan" | "Masalah" | "Rencana" | "Selidiki" | "Sajikan" | "Evaluasi";
   durationMin?: number;
 };
 
 export const LKPD_SCREENS: LkpdScreen[] = [
-  { id: "s0", label: "0. Persiapan", title: "Persiapan", type: "persiapan", durationMin: 3 },
-  { id: "s1", label: "1. Orientasi", title: "Orientasi pada Masalah", type: "orientasi", durationMin: 7 },
-  { id: "s2", label: "2. Organisasi", title: "Mengorganisasikan Murid", type: "organisasi", durationMin: 5 },
-  { id: "s3", label: "3. Penyelidikan", title: "Membimbing Penyelidikan", type: "penyelidikan", durationMin: 20 },
-  { id: "s4", label: "4. Hasil Karya", title: "Mengembangkan & Menyajikan Hasil", type: "hasil", durationMin: 7 },
-  { id: "s5", label: "5. Evaluasi", title: "Analisis, Evaluasi & Refleksi", type: "evaluasi", durationMin: 3 },
+  { id: "s0", label: "1. Persiapan", title: "Persiapan", type: "persiapan", durationMin: 3 },
+  { id: "s1", label: "2. Masalah", title: "Masalah", type: "Masalah", durationMin: 7 },
+  { id: "s2", label: "3. Rencana", title: "Rencana", type: "Rencana", durationMin: 5 },
+  { id: "s3", label: "4. Selidiki", title: "Selidiki", type: "Selidiki", durationMin: 20 },
+  { id: "s4", label: "5. Sajikan", title: "Sajikan", type: "Sajikan", durationMin: 7 },
+  { id: "s5", label: "6. Evaluasi", title: "Evaluasi", type: "Evaluasi", durationMin: 7 },
 ];
 
 export const LKPD_1 = {
@@ -108,15 +108,15 @@ export const LKPD_1 = {
   ],
   checkpoint1: {
     id: "lkpd1-cp1",
-    prompt: "Apa masalah utama yang akan kita selidiki hari ini?",
+    prompt: "Ada berapa zat dalam komposisi minuman Raka yang memiliki kode INS?",
     options: [
-      { key: "a", text: "Merek minuman yang paling enak" },
-      { key: "b", text: "Zat apa saja yang ditambahkan pada jajanan dan apa fungsinya" },
-      { key: "c", text: "Harga minuman di kantin" },
-      { key: "d", text: "Cara membuat minuman sendiri" },
+      { key: "a", text: "3" },
+      { key: "b", text: "4" },
+      { key: "c", text: "5" },
+      { key: "d", text: "6" },
     ],
-    answer: "b",
-    feedbackWrong: "Baca lagi pertanyaan Raka di akhir kasus. Fokus pada zat apa yang ada di jajanan/minuman dan fungsinya.",
+    answer: "c",
+    feedbackWrong: "Belum tepat. Petunjuk bagian yang perlu dibaca ulang: Putar botol 3D ke sisi belakang (atau lihat gambar cadangan label belakang) lalu hitung bahan yang mencantumkan kode INS.",
   } satisfies Checkpoint,
   peranKelompok: ["Pembaca Label & Komposisi", "Pencari Kode INS & Golongan", "Pencatat Data & Grafik", "Juru Bicara / Presenter"],
   tabel1Kolom: ["No", "Nama Merk (Bagian 2)", "Nama Bahan Zat Aditif", "Kode INS", "Golongan", "Fungsi", "Alami/Sintetis"],
@@ -131,26 +131,62 @@ export const LKPD_1 = {
     "Lainnya",
   ],
   analisis: [
-    "Produk mana yang paling banyak mengandung zat aditif sintetis? Tunjukkan buktinya dari Tabel 1.",
-    "Pilih satu zat aditif dari tabelmu. Mengapa produsen menambahkannya, dan apa yang terjadi jika zat itu tidak ditambahkan?",
-    "Kembali ke minuman Raka. Zat apa yang membuatnya manis dan berwarna biru? Gunakan data dari Kartu Info 1.",
-    "Salsa berkata, \"Pokoknya semua yang sintetis itu racun, yang alami pasti aman.\" Setujukah kamu? Jelaskan dengan Klaim + Bukti + Alasan Ilmiah (Kartu Info 1).",
+    {
+      q: "Produk mana yang paling banyak mengandung zat aditif sintetis? Tunjukkan buktinya dari Tabel 1.",
+      placeholder: "Sebutkan nama merk produk & jumlah zat sintetisnya...",
+      alasanPlaceholder: "Tulis penjelasanmu di sini...",
+      minWords: 10,
+      requireKarena: true,
+    },
+    {
+      q: "Pilih satu zat aditif dari tabelmu. Mengapa produsen menambahkannya, dan apa yang terjadi jika zat itu tidak ditambahkan?",
+      placeholder: "Nama zat, alasan produsen, & dampaknya pada produk...",
+      alasanPlaceholder: "Tulis penjelasanmu di sini...",
+      minWords: 10,
+      requireKarena: true,
+    },
+    {
+      q: "Kembali ke minuman Raka. Zat apa yang membuatnya manis dan berwarna biru? Gunakan data dari Kartu Info 1.",
+      placeholder: "Sebutkan nama bahan & kode INS berdasarkan Kartu Info 1...",
+      alasanPlaceholder: "Tulis penjelasanmu di sini...",
+      minWords: 10,
+      requireKarena: true,
+    },
+    {
+      q: "Salsa berkata, \"Pokoknya semua yang sintetis itu racun, yang alami pasti aman.\" Setujukah kamu? Jelaskan dengan Klaim + Bukti + Alasan Ilmiah (Kartu Info 1).",
+      placeholder: "Klaim (Setuju/Tidak) + contoh zat dari Kartu Info 1 + alasan ilmiah...",
+      alasanPlaceholder: "Tulis penjelasanmu di sini...",
+      minWords: 10,
+      requireKarena: true,
+    },
   ],
   checkpoint2: {
     id: "lkpd1-cp2",
-    prompt: "Kode INS 102 pada label menunjukkan zat aditif golongan apa?",
+    prompt: "Menurut Kartu Info 1, rentang kode INS 950–969 (seperti 950 dan 955 pada minuman Raka) termasuk zat aditif golongan apa?",
     options: [
       { key: "a", text: "Pengawet" },
-      { key: "b", text: "Pemanis buatan" },
-      { key: "c", text: "Pewarna sintetis (tartrazin)" },
-      { key: "d", text: "Penguat rasa" },
+      { key: "b", text: "Pewarna" },
+      { key: "c", text: "Pemanis" },
+      { key: "d", text: "Pengatur Keasaman" },
     ],
     answer: "c",
-    feedbackWrong: "Lihat bagian Pewarna di Kartu Info 1. INS 102 adalah Tartrazin.",
+    feedbackWrong: "Belum tepat. Petunjuk bagian yang perlu dibaca ulang: Buka Kartu Info 1 dan periksa kolom Contoh Sintetis (INS) untuk kode 950–969.",
   } satisfies Checkpoint,
   refleksi: [
-    "Bandingkan dugaan awalmu dengan bukti yang kamu temukan: apa yang ternyata benar dan konsep apa yang berubah?",
-    "Tuliskan satu hal baru atau perubahan sikap yang akan kamu terapkan setelah mempelajari materi ini.",
+    {
+      q: "Bagian mana yang paling membuatmu sulit fokus?",
+      placeholder: "Ceritakan bagian tugas atau kondisi yang paling mengganggu fokusmu beserta alasannya (minimal 10 kata)...",
+      guide: "Jelaskan jawabanmu lebih lengkap (minimal 10 kata). Gunakan kata 'karena' untuk menyertakan alasan.",
+      minWords: 10,
+      requireKarena: true,
+    },
+    {
+      q: "Apa satu strategi yang akan kamu coba di pertemuan berikutnya?",
+      placeholder: "Tuliskan satu langkah konkret yang akan kamu terapkan pada pertemuan berikutnya (minimal 10 kata)...",
+      guide: "Jelaskan jawabanmu lebih lengkap (minimal 10 kata). Gunakan kata 'karena' untuk menyertakan alasan.",
+      minWords: 10,
+      requireKarena: true,
+    },
   ],
 };
 

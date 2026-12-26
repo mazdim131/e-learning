@@ -2,16 +2,24 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Eye, EyeOff, PauseCircle, PlayCircle, Save, ShieldCheck, AlertTriangle, LoaderCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Eye, PauseCircle, PlayCircle, Save, ShieldCheck, AlertTriangle, LoaderCircle, Maximize2 } from "lucide-react";
 import { getLkpdById, LKPD_1, LKPD_2, LKPD_3, LKPD_4, LKPD_SCREENS, type Checkpoint, type LkpdMeta } from "@/lib/content/lkpd";
 import dynamic from "next/dynamic";
-const Bottle3D = dynamic(() => import("@/components/murid/bottle-3d").then(m => m.Bottle3D), { ssr: false, loading: () => <div className="rounded-2xl border border-[#DCEAE6] bg-white p-6 text-sm text-[#6B7280]">Memuat model 3D...</div> });
-const TurmericTest3D = dynamic(() => import("@/components/murid/turmeric-test-3d").then(m => m.TurmericTest3D), { ssr: false, loading: () => <div className="rounded-2xl border border-[#DCEAE6] bg-white p-6 text-sm text-[#6B7280]">Memuat simulasi 3D...</div> });
-const VapeAerosol3D = dynamic(() => import("@/components/murid/vape-aerosol-3d").then(m => m.VapeAerosol3D), { ssr: false, loading: () => <div className="rounded-2xl border border-[#DCEAE6] bg-white p-6 text-sm text-[#6B7280]">Memuat objek 3D...</div> });
-const DecisionBalance3D = dynamic(() => import("@/components/murid/decision-balance-3d").then(m => m.DecisionBalance3D), { ssr: false, loading: () => <div className="rounded-2xl border border-[#DCEAE6] bg-white p-6 text-sm text-[#6B7280]">Memuat neraca 3D...</div> });
+import GroupProductsTable, { makeGroupId, parseProductsFromAnswers } from "@/components/lkpd/group-products-table";
+import GroupAdditivesTable from "@/components/lkpd/group-additives-table";
+import Lkpd1Screen2Organize from "@/components/lkpd/lkpd1-screen2-organize";
+import { parseAdditives, validateGroupProducts } from "@/lib/lkpd/parse-additives";
+import { validateAdditivesForProducts } from "@/lib/lkpd/additives";
+const Bottle3D = dynamic(() => import("@/components/murid/bottle-3d").then(m => m.Bottle3D), { ssr: false, loading: () => <div className="rounded-2xl border border-[#DCEAE6] bg-white p-4 text-sm text-[#6B7280]">Memuat model 3D...</div> });
+const TurmericTest3D = dynamic(() => import("@/components/murid/turmeric-test-3d").then(m => m.TurmericTest3D), { ssr: false, loading: () => <div className="rounded-2xl border border-[#DCEAE6] bg-white p-4 text-sm text-[#6B7280]">Memuat simulasi 3D...</div> });
+const VapeAerosol3D = dynamic(() => import("@/components/murid/vape-aerosol-3d").then(m => m.VapeAerosol3D), { ssr: false, loading: () => <div className="rounded-2xl border border-[#DCEAE6] bg-white p-4 text-sm text-[#6B7280]">Memuat objek 3D...</div> });
+const DecisionBalance3D = dynamic(() => import("@/components/murid/decision-balance-3d").then(m => m.DecisionBalance3D), { ssr: false, loading: () => <div className="rounded-2xl border border-[#DCEAE6] bg-white p-4 text-sm text-[#6B7280]">Memuat neraca 3D...</div> });
 
 type Props = {
   user: { id: string; name: string };
+  kelas?: string;
+  kelompok?: string;
+  classId?: string;
   lkpdId: string;
   meta: LkpdMeta;
 };
@@ -20,6 +28,15 @@ type Answers = Record<string, string>;
 type SaveState = { answers: Answers; screen: number; version: number; savedAt: string; consent: boolean; reflection: { fokus: string; gangguan: string; note: string } };
 
 const SCREENS = LKPD_SCREENS;
+
+const SCREEN_HEADERS: { kicker: string; title: string }[] = [
+  { kicker: "Layar 0 dari 5 · Persiapan", title: "Yuk Kita Mulai" },
+  { kicker: "Layar 1 dari 5 · Masalah", title: "Kasus Pemantik: Minuman Biru Raka" },
+  { kicker: "Layar 2 dari 5 · Rencana", title: "Pembagian Peran Anggota & Pencatatan Komposisi Produk Kelompok" },
+  { kicker: "Layar 3 dari 5 · Selidiki", title: "Tabel 1 Klasifikasi Zat Aditif & Grafik Batang Otomatis" },
+  { kicker: "Layar 4 dari 5 · Sajikan", title: "Olah Hasil & Analisis" },
+  { kicker: "Layar 5 dari 5 · Evaluasi", title: "Evaluasi & Refleksi" },
+];
 
 function keyOf(userId: string, lkpdId: string) {
   return `eduguru_lkpd_${userId}_${lkpdId}`;
@@ -33,7 +50,30 @@ function formatDur(sec: number) {
   return `${m}m ${String(s).padStart(2, "0")}d`;
 }
 
-export default function LkpdPlayer({ user, lkpdId, meta }: Props) {
+function wordCount(text: string) {
+  return text.trim().split(/\s+/).filter(Boolean).length;
+}
+
+function isRecentInternalNav() {
+  try {
+    const t = Number(sessionStorage.getItem("eduguru_internal_nav") || "0");
+    return t > 0 && Date.now() - t < 2500;
+  } catch {
+    return false;
+  }
+}
+
+function markInternalNav() {
+  try { sessionStorage.setItem("eduguru_internal_nav", String(Date.now())); } catch { }
+}
+
+async function requestFullscreenSafe() {
+  if (typeof document === "undefined") return;
+  if (document.fullscreenElement) return;
+  try { await document.documentElement.requestFullscreen(); } catch { /* ignored */ }
+}
+
+export default function LkpdPlayer({ user, kelas = "", kelompok = "", classId = "", lkpdId, meta }: Props) {
   const storageKey = keyOf(user.id, lkpdId);
   const [screen, setScreen] = React.useState(0);
   const [answers, setAnswers] = React.useState<Answers>({});
@@ -50,12 +90,15 @@ export default function LkpdPlayer({ user, lkpdId, meta }: Props) {
   const [returnMsg, setReturnMsg] = React.useState<string | null>(null);
   const [idleCount, setIdleCount] = React.useState(0);
   const [idleMsg, setIdleMsg] = React.useState<string | null>(null);
+  const [ctrlWarn, setCtrlWarn] = React.useState<string | null>(null);
   const [lastActivity, setLastActivity] = React.useState<number>(Date.now());
   const [practicumPause, setPracticumPause] = React.useState(false);
   const [timerSec, setTimerSec] = React.useState((SCREENS[0].durationMin ?? 3) * 60);
   const [reflection, setReflection] = React.useState({ fokus: "", gangguan: "", note: "" });
 
   const content = getLkpdById(lkpdId);
+  const lastCtrlAt = React.useRef(0);
+  const latestRef = React.useRef<SaveState | null>(null);
 
   // load
   React.useEffect(() => {
@@ -64,8 +107,10 @@ export default function LkpdPlayer({ user, lkpdId, meta }: Props) {
       if (!raw) return;
       const parsed = JSON.parse(raw) as SaveState;
       if (parsed && typeof parsed === "object") {
+        const nextScreen = Math.min(5, Math.max(0, parsed.screen ?? 0));
         setAnswers(parsed.answers ?? {});
-        setScreen(Math.min(5, Math.max(0, parsed.screen ?? 0)));
+        setScreen(nextScreen);
+        setTimerSec((SCREENS[nextScreen].durationMin ?? 5) * 60);
         setVersion((parsed.version ?? 1) + 0);
         setSavedAt(parsed.savedAt ?? null);
         setConsent(!!parsed.consent);
@@ -85,16 +130,30 @@ export default function LkpdPlayer({ user, lkpdId, meta }: Props) {
       reflection,
       ...next,
     };
-    // if next overrides, ensure merged
     const merged: SaveState = { ...payload, ...(next ?? {}) } as SaveState;
     merged.version = version + 1;
     merged.savedAt = nowIso();
     try { localStorage.setItem(storageKey, JSON.stringify(merged)); } catch { }
+    latestRef.current = merged;
     setVersion(v => v + 1);
     setSavedAt(merged.savedAt);
     setSaveStatus("saved");
     setTimeout(() => setSaveStatus("idle"), 1200);
   }, [answers, screen, version, consent, reflection, storageKey]);
+
+  // keep latest snapshot for unmount save
+  React.useEffect(() => {
+    latestRef.current = { answers, screen, version, savedAt: savedAt ?? nowIso(), consent, reflection };
+  }, [answers, screen, version, savedAt, consent, reflection]);
+
+  React.useEffect(() => {
+    return () => {
+      try {
+        const snap = latestRef.current;
+        if (snap) localStorage.setItem(storageKey, JSON.stringify({ ...snap, savedAt: nowIso(), version: (snap.version ?? 1) + 1 }));
+      } catch { }
+    };
+  }, [storageKey]);
 
   // autosave 30s
   React.useEffect(() => {
@@ -102,19 +161,21 @@ export default function LkpdPlayer({ user, lkpdId, meta }: Props) {
     return () => clearInterval(t);
   }, [persist]);
 
-  // timer per screen
-  React.useEffect(() => {
-    setTimerSec((SCREENS[screen].durationMin ?? 5) * 60);
-  }, [screen]);
+  // timer per screen (countdown)
   React.useEffect(() => {
     const t = setInterval(() => setTimerSec(s => (s > 0 ? s - 1 : 0)), 1000);
     return () => clearInterval(t);
-  }, [screen]);
+  }, []);
 
-  // visibility/blur tracking
+  // visibility/blur tracking (ignore internal nav like Kartu Info)
   React.useEffect(() => {
-    const onHide = () => { setAwayStart(Date.now()); setAwayCount(c => c + 1); };
+    const onHide = () => {
+      if (isRecentInternalNav()) return;
+      setAwayStart(Date.now());
+      setAwayCount(c => c + 1);
+    };
     const onShow = () => {
+      if (isRecentInternalNav()) { setAwayStart(null); return; }
       setAwayStart(start => {
         if (start) {
           const dur = Math.max(1, Math.round((Date.now() - start) / 1000));
@@ -147,13 +208,30 @@ export default function LkpdPlayer({ user, lkpdId, meta }: Props) {
       const idleMs = Date.now() - lastActivity;
       const limit = (lkpdId === "lkpd-2" && screen === 3) ? 3 * 60 * 1000 : 2 * 60 * 1000;
       if (idleMs >= limit) {
-        setIdleMsg(`Masih di sini? Langkah berikutnya: ${SCREENS[Math.min(5, screen + 1)]?.title ?? "selesaikan layar ini"}.`);
+        setIdleMsg(`Kamu tampak sedang jeda. Yuk lanjutkan lagi — langkah berikutnya: ${SCREENS[Math.min(5, screen + 1)]?.title ?? "selesaikan layar ini"}.`);
         setIdleCount(c => c + 1);
         setLastActivity(Date.now());
       }
     }, 10000);
     return () => { events.forEach(e => window.removeEventListener(e, mark)); clearInterval(t); };
   }, [lastActivity, practicumPause, lkpdId, screen]);
+
+  // Ctrl/shortcut warning (non-punitive, debounced)
+  React.useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const key = e.key.toLowerCase();
+      // ignore browser refresh/devtools common combos? still warn gently per instruction
+      const now = Date.now();
+      if (now - lastCtrlAt.current < 2500) return;
+      lastCtrlAt.current = now;
+      const label = key === "control" || key === "meta" ? "Ctrl" : `Ctrl+${key.toUpperCase()}`;
+      setCtrlWarn(`Shortcut ${label} terdeteksi — tetap fokus mengerjakan secara mandiri di halaman ini ya.`);
+      window.setTimeout(() => setCtrlWarn(null), 2600);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   function setAns(key: string, value: string) {
     setAnswers(a => ({ ...a, [key]: value }));
@@ -171,103 +249,159 @@ export default function LkpdPlayer({ user, lkpdId, meta }: Props) {
   function canNext() {
     if (screen === 0) return consent;
     if (screen === 1) {
-      // dugaan awal wajib diisi minimal 1 + checkpoint 1
       const cp = (content as any)?.checkpoint1 as Checkpoint | undefined;
-      const dugaanFilled = [0, 1, 2].some(i => (answers[`dugaan_${i}`] ?? "").trim().length > 0);
-      return dugaanFilled && (!cp || checkpointOk[cp.id]);
+      const dugaanCount = (content as any)?.dugaanAwal?.length ?? 3;
+      const filled = [0, 1, 2].slice(0, dugaanCount).every((i) => {
+        const t = answers[`dugaan_${i}`] ?? "";
+        if (lkpdId === "lkpd-1") return wordCount(t) >= 10;
+        return t.trim().length > 0;
+      });
+      return filled && (!cp || checkpointOk[cp.id]);
+    }
+    if (screen === 2) {
+      if (lkpdId === "lkpd-1") {
+        const products = parseProductsFromAnswers(answers.group_products);
+        const productsOk = validateGroupProducts(products).ok;
+        const rumusanOk = answers.__l1s2_rumusan_ok === "1" || wordCount(answers.rumusan || "") >= 8;
+        return productsOk && rumusanOk;
+      }
+      return true;
     }
     if (screen === 3) {
       const cp = (content as any)?.checkpoint2 as Checkpoint | undefined;
-      return !cp || checkpointOk[cp.id];
+      const cpOk = !cp || checkpointOk[cp.id];
+      if (lkpdId === "lkpd-1") {
+        const products = parseProductsFromAnswers(answers.group_products);
+        const additivesOk = answers.group_additives_valid === "1" && products.length > 0;
+        const analisisItems = ((content as any)?.analisis || []) as any[];
+        const analisisOk = analisisItems.every((item: any, i: number) => {
+          const q = typeof item === "string" ? item : item?.q;
+          if (!q) return true;
+          const jawaban = (answers[`analisis_${i}`] || "").trim();
+          if (!jawaban) return false;
+          if (typeof item === "string") return true;
+          const minWords = item?.minWords ?? 10;
+          const wc = wordCount(jawaban);
+          const hasKarena = /\bkarena\b/i.test(jawaban);
+          const needKarena = !!item?.requireKarena;
+          return wc >= minWords && (!needKarena || hasKarena);
+        });
+        return cpOk && additivesOk && analisisOk;
+      }
+      return cpOk;
     }
     return true;
   }
 
-  function goNext() {
+  async function goNext() {
     if (!canNext()) return;
-    persist({ screen: Math.min(5, screen + 1) });
-    setScreen(s => Math.min(5, s + 1));
+    if (screen === 0) {
+      // tombol "Yuk Kita Mulai" di Layar 0 = user gesture untuk fullscreen
+      await requestFullscreenSafe();
+    }
+    const next = Math.min(5, screen + 1);
+    persist({ screen: next });
+    setScreen(next);
+    setTimerSec((SCREENS[next].durationMin ?? 5) * 60);
     setReturnMsg(null);
   }
   function goPrev() {
-    persist({ screen: Math.max(0, screen - 1) });
-    setScreen(s => Math.max(0, s - 1));
+    const prev = Math.max(0, screen - 1);
+    persist({ screen: prev });
+    setScreen(prev);
+    setTimerSec((SCREENS[prev].durationMin ?? 5) * 60);
   }
 
   if (!content) {
-    return <main className="min-h-dvh bg-[#F7F2E9] p-6"><p>LKPD tidak ditemukan.</p></main>;
+    return <main className="min-h-dvh bg-[#FAF8F4] p-6"><p>LKPD tidak ditemukan.</p></main>;
   }
 
   const warn2Min = timerSec > 0 && timerSec <= 120;
+  const isLkpd1Screen1Locked = lkpdId === "lkpd-1" && screen === 1;
 
   return (
-    <main className="min-h-dvh bg-[#F7F2E9]">
-      <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6">
+    <main className={isLkpd1Screen1Locked ? "bg-[#FAF8F4] lg:h-[calc(100dvh-72px)] lg:overflow-hidden" : "min-h-dvh bg-[#FAF8F4]"}>
+      <div className={isLkpd1Screen1Locked ? "mx-auto flex h-full max-w-6xl flex-col px-4 py-3 sm:px-6 lg:py-4" : "mx-auto max-w-5xl px-4 py-5 sm:px-6"}>
         {/* top bar */}
-        <div className="flex flex-col gap-3 rounded-2xl border border-[#E5DCD3] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className={`flex flex-col gap-3 rounded-2xl border border-[#E7E2D9] bg-white p-4 sm:flex-row sm:items-center sm:justify-between ${isLkpd1Screen1Locked ? "shrink-0" : ""}`}>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <Link href="/murid/dashboard" className="inline-flex items-center gap-1 text-sm text-[#6B7280] hover:text-[#1B6463]"><ArrowLeft className="size-4" /> Keluar</Link>
-              <span className="text-[#D1D5DB]">/</span>
+              {/* <Link href={`/murid/lkpd/${lkpdId}`} onClick={markInternalNav} className="inline-flex items-center gap-1 text-sm text-[#6B7280] hover:text-[#0F766E]"><ArrowLeft className="size-4" /> Area LKPD</Link> */}
+              {/* <span className="text-[#D1D5DB]">/</span> */}
               <span className="text-sm font-medium text-[#1F2937]">LKPD {meta.order} — {meta.title}</span>
             </div>
-            <p className="mt-1 text-xs text-[#737A80]">{user.name} • {current.label}: {current.title}</p>
+            <p className="mt-1 text-xs text-[#737A80]">{user.name}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${warn2Min ? "bg-amber-100 text-amber-800" : "bg-[#F3EFE6] text-[#6B7280]"}`}>
               <Clock className="size-3.5" /> {Math.floor(timerSec / 60)}:{String(timerSec % 60).padStart(2, "0")}
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#EAF8EF] px-2.5 py-1 text-[11px] font-semibold text-[#1F994D]">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2.5 py-1 text-[11px] font-semibold text-[#0F766E]">
               {saveStatus === "saving" ? <LoaderCircle className="size-3.5 animate-spin" /> : <Save className="size-3.5" />} {saveStatus === "saving" ? "Menyimpan..." : savedAt ? "Tersimpan" : "Siap"}
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF4FF] px-2.5 py-1 text-[11px] font-semibold text-[#316DE1]">
+            {/* <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF4FF] px-2.5 py-1 text-[11px] font-semibold text-[#316DE1]">
               <Eye className="size-3.5" /> Keluar tab: {awayCount}x
-            </span>
+            </span> */}
           </div>
         </div>
 
         {/* notices */}
         {returnMsg ? (
-          <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          <div className={`mt-3 rounded-xl border border-amber-200 bg-[#FFFBEB] px-4 py-3 text-sm text-amber-800 ${isLkpd1Screen1Locked ? "shrink-0" : ""}`}>
             <div className="flex items-start gap-2"><AlertTriangle className="mt-0.5 size-4 shrink-0" /><div><p className="font-medium">Kembali ke halaman</p><p>{returnMsg}</p></div></div>
           </div>
         ) : null}
         {idleMsg ? (
-          <div className="mt-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">{idleMsg}</div>
+          <div className={`mt-3 rounded-xl border border-amber-200 bg-[#FFFBEB] px-4 py-3 text-sm text-amber-800 ${isLkpd1Screen1Locked ? "shrink-0" : ""}`}>{idleMsg}</div>
+        ) : null}
+        {ctrlWarn ? (
+          <div className={`mt-3 rounded-xl border border-amber-200 bg-[#FFFBEB] px-4 py-3 text-sm text-amber-800 ${isLkpd1Screen1Locked ? "shrink-0" : ""}`}>
+            <div className="flex items-start gap-2"><AlertTriangle className="mt-0.5 size-4 shrink-0" /><p>{ctrlWarn}</p></div>
+          </div>
         ) : null}
 
         {/* progress */}
-        <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
+        <div className={`mt-4 flex gap-2 overflow-x-auto pb-1 ${isLkpd1Screen1Locked ? "shrink-0" : ""}`}>
           {SCREENS.map((s, i) => (
-            <button key={s.id} onClick={() => { if (i <= screen) { persist({ screen: i }); setScreen(i); } }}
-              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium border ${i === screen ? "bg-[#1B6463] text-white border-[#1B6463]" : i < screen ? "bg-[#EAF8EF] text-[#1F994D] border-[#CFE8D8]" : "bg-white text-[#6B7280] border-[#E5DCD3]"}`}>
+            <button key={s.id} onClick={() => { if (i <= screen) { persist({ screen: i }); setScreen(i); setTimerSec((SCREENS[i].durationMin ?? 5) * 60); } }}
+              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium border ${i === screen ? "bg-[#0F766E] text-white border-[#0F766E]" : i < screen ? "bg-[#ECFDF5] text-[#0F766E] border-[#CFE8D8]" : "bg-white text-[#6B7280] border-[#E7E2D9]"}`}>
               {s.label}
             </button>
           ))}
         </div>
 
         {/* screen content */}
-        <div className="mt-4 rounded-2xl border border-[#E5DCD3] bg-white p-5 sm:p-6">
-          <p className="text-xs font-semibold tracking-[0.16em] text-[#1B6463] uppercase">{current.label} • {SCREENS[screen].type}</p>
-          <h2 className="mt-2 text-xl font-semibold text-[#202938]">{current.title}</h2>
+        <div className={isLkpd1Screen1Locked ? "mt-3 flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[#E7E2D9] bg-white p-4 sm:p-5" : "mt-4 rounded-2xl border border-[#E7E2D9] bg-white p-5 sm:p-6"}>
+          <div className={isLkpd1Screen1Locked ? "shrink-0" : ""}>
+            <p className="text-xs font-semibold tracking-[0.16em] text-[#0F766E] uppercase">
+              {SCREEN_HEADERS[screen]?.kicker ?? `Layar ${screen} dari 5`}
+            </p>
+            <h2 className={`mt-2 font-semibold text-[#1F2937] ${isLkpd1Screen1Locked ? "text-lg sm:text-xl" : "text-xl"}`}>
+              {SCREEN_HEADERS[screen]?.title ?? `Layar ${screen}`}
+            </h2>
+          </div>
 
-          {screen === 0 && <Screen0 user={user} meta={meta} checklist={(content as any).persiapan?.checklist ?? []} keselamatan={(content as any).persiapan?.keselamatan} consent={consent} setConsent={setConsent} />}
-          {screen === 1 && <Screen1 content={content} answers={answers} setAns={setAns} checkCheckpoint={checkCheckpoint} checkpointOk={checkpointOk} checkpointMsg={checkpointMsg} />}
-          {screen === 2 && <Screen2 content={content} answers={answers} setAns={setAns} />}
-          {screen === 3 && <Screen3 content={content} answers={answers} setAns={setAns} checkCheckpoint={checkCheckpoint} checkpointOk={checkpointOk} checkpointMsg={checkpointMsg} practicumPause={practicumPause} setPracticumPause={setPracticumPause} lkpdId={lkpdId} />}
-          {screen === 4 && <Screen4 content={content} answers={answers} setAns={setAns} />}
-          {screen === 5 && <Screen5 content={content} answers={answers} setAns={setAns} reflection={reflection} setReflection={setReflection} awayCount={awayCount} awayTotalSec={awayTotalSec} idleCount={idleCount} />}
+          <div className={isLkpd1Screen1Locked ? "mt-3 min-h-0 flex-1 overflow-hidden" : ""}>
+            {screen === 0 && <Screen0 user={user} kelas={kelas} kelompok={kelompok} onStartFullscreen={requestFullscreenSafe} consent={consent} setConsent={setConsent} />}
+            {screen === 1 && <Screen1 content={content} lkpdId={lkpdId} answers={answers} setAns={setAns} checkCheckpoint={checkCheckpoint} checkpointOk={checkpointOk} checkpointMsg={checkpointMsg} compact={isLkpd1Screen1Locked} />}
+            {screen === 2 && <Screen2 content={content} lkpdId={lkpdId} answers={answers} setAns={setAns} classId={classId} kelompok={kelompok} userName={user.name} />}
+            {screen === 3 && <Screen3 content={content} answers={answers} setAns={setAns} checkCheckpoint={checkCheckpoint} checkpointOk={checkpointOk} checkpointMsg={checkpointMsg} practicumPause={practicumPause} setPracticumPause={setPracticumPause} lkpdId={lkpdId} classId={classId} kelompok={kelompok} userName={user.name} />}
+            {screen === 4 && <Screen4 content={content} answers={answers} setAns={setAns} />}
+            {screen === 5 && <Screen5 content={content} answers={answers} setAns={setAns} reflection={reflection} setReflection={setReflection} awayCount={awayCount} awayTotalSec={awayTotalSec} idleCount={idleCount} />}
+          </div>
 
-          <div className="mt-8 flex items-center justify-between gap-3 border-t border-[#EFEAE2] pt-4">
-            <button onClick={goPrev} disabled={screen === 0} className="inline-flex items-center gap-2 rounded-xl border border-[#E5DCD3] px-4 py-2 text-sm text-[#374151] disabled:opacity-40"><ArrowLeft className="size-4" /> Sebelumnya</button>
-            <div className="text-xs text-[#8A9490]">Simpan otomatis aktif</div>
+          <div className={`mt-4 flex items-center justify-between gap-3 border-t border-[#EFEAE2] pt-4 ${isLkpd1Screen1Locked ? "shrink-0" : "mt-8"}`}>
+            <button onClick={goPrev} disabled={screen === 0} className="inline-flex items-center gap-2 rounded-xl border border-[#E7E2D9] px-4 py-2 text-sm text-[#374151] disabled:opacity-40"><ArrowLeft className="size-4" /> Sebelumnya</button>
+            <div className="text-xs text-[#8A9490]">{screen === 0 ? "Siap mulai?" : "Simpan otomatis aktif"}</div>
             {screen < 5 ? (
-              <button onClick={goNext} disabled={!canNext()} className="inline-flex items-center gap-2 rounded-xl bg-[#1B6463] px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">Lanjut <ArrowRight className="size-4" /></button>
+              <button onClick={goNext} disabled={!canNext()} className="inline-flex items-center gap-2 rounded-xl bg-[#0F766E] px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">
+                {screen === 0 ? "Yuk Kita Mulai" : "Lanjut"} <ArrowRight className="size-4" />
+              </button>
             ) : (
               <button onClick={() => { persist(); alert("Refleksi tersimpan. Terima kasih!"); }} className="inline-flex items-center gap-2 rounded-xl bg-[#1F994D] px-4 py-2 text-sm font-semibold text-white"><CheckCircle2 className="size-4" /> Selesai</button>
             )}
           </div>
-          {!canNext() && screen !== 5 ? <p className="mt-2 text-right text-xs text-amber-700">Lengkapi isian wajib / checkpoint untuk melanjutkan.</p> : null}
+          {!canNext() && screen !== 5 ? <p className={`mt-2 text-right text-xs text-amber-700 ${isLkpd1Screen1Locked ? "shrink-0" : ""}`}>Lengkapi isian wajib / checkpoint untuk melanjutkan.</p> : null}
         </div>
       </div>
     </main>
@@ -275,248 +409,334 @@ export default function LkpdPlayer({ user, lkpdId, meta }: Props) {
 }
 
 function FieldLabel({ children }: { children: React.ReactNode }) { return <label className="mb-1.5 block text-sm font-medium text-[#1F2937]">{children}</label>; }
-function TextArea({ value, onChange, placeholder, rows = 3 }: { value: string; onChange: (v: string) => void; placeholder?: string; rows?: number }) {
-  return <textarea value={value} onChange={e => onChange(e.target.value)} rows={rows} placeholder={placeholder} className="w-full rounded-xl border border-[#E7E2D9] bg-[#FAF8F4] px-3 py-2.5 text-sm outline-none focus:border-[#1B6463]" />;
+function TextArea({ value, onChange, placeholder, rows = 3, className = "" }: { value: string; onChange: (v: string) => void; placeholder?: string; rows?: number; className?: string }) {
+  return <textarea value={value} onChange={e => onChange(e.target.value)} rows={rows} placeholder={placeholder} className={`w-full rounded-xl border border-[#E7E2D9] bg-[#FAF8F4] px-3 py-2.5 text-sm outline-none focus:border-[#0F766E] ${className}`} />;
 }
 function Input({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
-  return <input value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} className="w-full rounded-xl border border-[#E7E2D9] bg-[#FAF8F4] px-3 py-2.5 text-sm outline-none focus:border-[#1B6463]" />;
+  return <input value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} className="w-full rounded-xl border border-[#E7E2D9] bg-[#FAF8F4] px-3 py-2.5 text-sm outline-none focus:border-[#0F766E]" />;
 }
 
-function Screen0({ user, meta, checklist, keselamatan, consent, setConsent }: { user: { name: string }; meta: LkpdMeta; checklist: string[]; keselamatan?: string[]; consent: boolean; setConsent: (v: boolean) => void }) {
-  return <div className="mt-5 space-y-5">
-    <div className="rounded-xl bg-[#F7FAF9] border border-[#DCEAE6] p-4">
-      <p className="text-sm font-medium text-[#1F2937]">Identitas</p>
-      <p className="mt-1 text-sm text-[#5F6B68]">Nama: <span className="font-medium text-[#1F2937]">{user.name}</span> • LKPD {meta.order}: {meta.title}</p>
-      <p className="mt-1 text-sm text-[#5F6B68]">Tujuan: {meta.tujuan}</p>
-    </div>
-    <div>
-      <p className="text-sm font-medium text-[#1F2937]">Daftar Cek Kesiapan</p>
-      <ul className="mt-2 space-y-2">{checklist.map((c, i) => (<li key={i} className="flex gap-2 text-sm text-[#4B5563]"><span className="mt-1 size-1.5 shrink-0 rounded-full bg-[#1B6463]" />{c}</li>))}</ul>
-    </div>
-    {keselamatan?.length ? <div className="rounded-xl border border-amber-200 bg-amber-50 p-4"><p className="text-sm font-medium text-amber-900">Aturan Keselamatan Kerja</p><ul className="mt-2 space-y-1">{keselamatan.map((k, i) => <li key={i} className="text-sm text-amber-800">• {k}</li>)}</ul></div> : null}
-    <div className="rounded-xl border border-[#DCEAE6] bg-white p-4">
-      <div className="flex items-start gap-3"><ShieldCheck className="mt-0.5 size-5 text-[#1B6463]" /><div><p className="text-sm font-medium text-[#1F2937]">Kesepakatan Fokus (wajib)</p><p className="mt-1 text-sm text-[#5F6B68]">Sistem akan mencatat durasi layar, perpindahan tab, waktu idle, dan jawaban checkpoint di dalam e-modul ini untuk membantu fokus belajar dan refleksi. Tidak ada rekaman kamera/mikrofon/riwayat browser luar. Data dipakai untuk umpan balik belajar.</p>
-        <label className="mt-3 flex items-start gap-2 text-sm text-[#1F2937]"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} className="mt-1" /> <span>Saya memahami dan menyetujui aturan fokus belajar ini.</span></label>
-      </div></div>
-    </div>
-  </div>;
-}
-
-function CheckpointBox({ cp, answers, setAns, checkCheckpoint, checkpointOk, checkpointMsg }: { cp: Checkpoint; answers: Answers; setAns: (k: string, v: string) => void; checkCheckpoint: (cp: Checkpoint) => void; checkpointOk: Record<string, boolean>; checkpointMsg: Record<string, string> }) {
-  const val = answers[cp.id] ?? "";
-  return <div className="mt-6 rounded-xl border border-[#F0D9A8] bg-[#FFF9ED] p-4">
-    <p className="text-sm font-semibold text-[#92400E]">Checkpoint Fokus (wajib)</p>
-    <p className="mt-1 text-sm text-[#78350F]">{cp.prompt}</p>
-    <div className="mt-3 space-y-2">{cp.options.map(o => (
-      <label key={o.key} className="flex items-start gap-2 text-sm text-[#1F2937]"><input type="radio" name={cp.id} checked={val === o.key} onChange={() => setAns(cp.id, o.key)} className="mt-1" /> <span><span className="font-medium uppercase">{o.key}.</span> {o.text}</span></label>
-    ))}</div>
-    <button onClick={() => checkCheckpoint(cp)} className="mt-3 rounded-lg bg-[#D4820C] px-3 py-1.5 text-xs font-semibold text-white">Cek Jawaban</button>
-    {checkpointMsg[cp.id] ? <p className={`mt-2 text-sm ${checkpointOk[cp.id] ? "text-green-700" : "text-red-700"}`}>{checkpointMsg[cp.id]}</p> : null}
-  </div>;
-}
-
-function Screen1({ content, answers, setAns, checkCheckpoint, checkpointOk, checkpointMsg }: any) {
-  const c = content as any;
-  return <div className="mt-5 space-y-5">
-    {c.kasus?.title && <div className="rounded-xl bg-[#F7FAF9] border border-[#DCEAE6] p-4"><p className="font-medium text-[#1F2937]">{c.kasus.title}</p><p className="mt-2 text-sm leading-6 text-[#4B5563]">{c.kasus.narasi}</p></div>}
-    {c.kasus?.komposisi && <Bottle3D title={c.kasus.title} composition={c.kasus.komposisi} />}
-    {Array.isArray(c.kasus) && !c.ujiKunyit && !c.bidangJigsaw && <div className="space-y-3">{c.kasus.map((k: any) => <div key={k.kode || k.title} className="rounded-xl bg-[#F7FAF9] border border-[#DCEAE6] p-4"><p className="font-medium text-[#1F2937]">{k.kode ? `Kasus ${k.kode}: ` : ""}{k.title || k.judul}</p><p className="mt-1 text-sm text-[#4B5563]">{k.deskripsi}</p>{k.fokus && <p className="mt-1 text-xs text-[#6B7280]">Fokus: {k.fokus}</p>}</div>)}</div>}
-
-    {Array.isArray(c.kasus) && c.bidangJigsaw && (
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,340px)_minmax(0,1fr)] xl:items-start">
-        <div className="space-y-3">
-          <p className="text-sm font-medium text-[#1F2937]">Kasus pemantik</p>
-          {c.kasus.map((k: any) => (
-            <div key={k.kode || k.title} className="rounded-xl bg-[#F7FAF9] border border-[#DCEAE6] p-4">
-              <p className="font-medium text-[#1F2937]">{k.title || k.judul}</p>
-              <p className="mt-1 text-sm leading-6 text-[#4B5563]">{k.deskripsi}</p>
-              {k.fokus && <p className="mt-1 text-xs text-[#6B7280]">Fokus: {k.fokus}</p>}
-            </div>
-          ))}
-        </div>
-        <VapeAerosol3D />
-      </div>
-    )}
-
-    {Array.isArray(c.kasus) && c.ujiKunyit && (
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,340px)_minmax(0,1fr)] xl:items-start">
-        <div className="space-y-3">
-          <p className="text-sm font-medium text-[#1F2937]">Pilih & pahami kasus kelompok</p>
-          {c.kasus.map((k: any) => (
-            <div key={k.kode || k.title} className="rounded-xl bg-[#F7FAF9] border border-[#DCEAE6] p-4">
-              <p className="font-medium text-[#1F2937]">{k.kode ? `Kasus ${k.kode}: ` : ""}{k.title || k.judul}</p>
-              <p className="mt-1 text-sm leading-6 text-[#4B5563]">{k.deskripsi}</p>
-              {k.fokus && <p className="mt-1 text-xs leading-5 text-[#6B7280]">Fokus: {k.fokus}</p>}
-            </div>
-          ))}
-        </div>
-        <TurmericTest3D />
-      </div>
-    )}
-    {c.dilema && (
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,340px)_minmax(0,1fr)] xl:items-start">
-        <div className="space-y-3">
-          <p className="text-sm font-medium text-[#1F2937]">Pilih dilema</p>
-          {c.dilema.map((d: any) => (
-            <div key={d.kode} className="rounded-xl bg-[#F7FAF9] border border-[#DCEAE6] p-4">
-              <p className="font-medium text-[#1F2937]">{d.title}</p>
-              <p className="mt-1 text-sm leading-6 text-[#4B5563]">{d.deskripsi}</p>
-              <p className="mt-1 text-xs text-[#1B6463]">Luaran: {d.luaran}</p>
-            </div>
-          ))}
-        </div>
-        <DecisionBalance3D />
-      </div>
-    )}
-    <div>
-      <p className="text-sm font-medium text-[#1F2937]">Dugaan Awalku (jawab sendiri, tidak dinilai benar-salah)</p>
-      <div className="mt-3 space-y-4">{(c.dugaanAwal || []).map((q: string, i: number) => <div key={i}><FieldLabel>{i + 1}. {q}</FieldLabel><TextArea value={answers[`dugaan_${i}`] || ""} onChange={v => setAns(`dugaan_${i}`, v)} placeholder="Tulis dugaanmu..." /></div>)}</div>
-    </div>
-    {c.checkpoint1 && <CheckpointBox cp={c.checkpoint1} answers={answers} setAns={setAns} checkCheckpoint={checkCheckpoint} checkpointOk={checkpointOk} checkpointMsg={checkpointMsg} />}
-  </div>;
-}
-
-type ProductRow = { namaMerk: string; komposisi: string; zatAditif: string };
-const EMPTY_PRODUCTS: ProductRow[] = [
-  { namaMerk: "", komposisi: "", zatAditif: "" },
-  { namaMerk: "", komposisi: "", zatAditif: "" },
-  { namaMerk: "", komposisi: "", zatAditif: "" },
-];
-function parseProducts(raw?: string): ProductRow[] {
-  try {
-    const p = JSON.parse(raw || "[]");
-    if (Array.isArray(p) && p.length >= 3) return p.slice(0, 4).map((r: any) => ({ namaMerk: r?.namaMerk ?? "", komposisi: r?.komposisi ?? "", zatAditif: r?.zatAditif ?? "" }));
-  } catch { }
-  return EMPTY_PRODUCTS.map((r) => ({ ...r }));
-}
-function syncProductsToTable1(rows: ProductRow[]) {
-  const lines = rows
-    .filter((r) => r.namaMerk.trim() || r.komposisi.trim() || r.zatAditif.trim())
-    .map((r) => `${r.namaMerk || "-"} | ${r.zatAditif || "-"} | (kode INS) | (golongan) | (fungsi) | (alami/sintetis)`);
-  return lines.join("\n");
-}
-
-function ProductTable({ answers, setAns }: { answers: Answers; setAns: (k: string, v: string) => void }) {
-  const rows = parseProducts(answers.lkpd1_products);
-  function updateRows(next: ProductRow[]) {
-    setAns("lkpd1_products", JSON.stringify(next));
-    const prevAuto = syncProductsToTable1(rows);
-    const currentT1 = answers.tabel1 || "";
-    if (!currentT1.trim() || currentT1.trim() === prevAuto.trim()) {
-      setAns("tabel1", syncProductsToTable1(next));
-    }
-  }
-  function setRow(i: number, field: keyof ProductRow, value: string) {
-    const next = rows.map((r, idx) => (idx === i ? { ...r, [field]: value } : r));
-    updateRows(next);
-  }
-  function addRow() {
-    if (rows.length >= 4) return;
-    updateRows([...rows, { namaMerk: "", komposisi: "", zatAditif: "" }]);
-  }
-  function removeRow(i: number) {
-    if (rows.length <= 3) return;
-    updateRows(rows.filter((_, idx) => idx !== i));
-  }
-
+function WordCounter({ text, min }: { text: string; min: number }) {
+  const n = wordCount(text);
+  const ok = n >= min;
   return (
-    <div className="space-y-3">
-      <div>
-        <p className="text-sm font-bold text-[#1F2937]">3. Daftar 3–4 Produk Jajanan Kelompok (Tanpa Unggah Foto)</p>
-        <p className="mt-1 text-sm text-[#64748B]">Data ini otomatis terhubung ke Tabel 1 (Layar 3) dan Hasil Karya (Layar 4).</p>
-      </div>
-
-      {rows.length < 4 && (
-        <button type="button" onClick={addRow} className="inline-flex items-center gap-2 rounded-lg bg-[#0E6F40] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#0B5C35]">
-          <span className="text-base leading-none">+</span> Tambah Produk ke-4
-        </button>
-      )}
-
-      <div className="overflow-x-auto rounded-xl border border-[#E2E8F0] bg-white">
-        <table className="w-full min-w-[860px] border-collapse text-sm">
-          <thead>
-            <tr className="bg-[#F8FAFC] text-left">
-              <th className="w-16 border-b border-[#E2E8F0] px-4 py-3 text-xs font-bold uppercase tracking-wide text-[#64748B]">No</th>
-              <th className="w-[220px] border-b border-[#E2E8F0] px-4 py-3 text-xs font-bold uppercase tracking-wide text-[#64748B]">Nama Merk</th>
-              <th className="border-b border-[#E2E8F0] px-4 py-3 text-xs font-bold uppercase tracking-wide text-[#64748B]">Catat Komposisi (Dari Label Kemasan)</th>
-              <th className="border-b border-[#E2E8F0] px-4 py-3 text-xs font-bold uppercase tracking-wide text-[#64748B]">Zat Aditif yang Ditemukan</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row, i) => (
-              <tr key={i} className="align-top">
-                <td className="border-b border-[#F1F5F9] px-4 py-4 text-sm text-[#334155]">{i + 1}</td>
-                <td className="border-b border-[#F1F5F9] px-4 py-4">
-                  <input
-                    value={row.namaMerk}
-                    onChange={(e) => setRow(i, "namaMerk", e.target.value)}
-                    placeholder="Contoh: Teh Botol"
-                    className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2.5 text-sm text-[#1F2937] outline-none transition focus:border-[#0E6F40] focus:ring-2 focus:ring-[#0E6F40]/10"
-                  />
-                </td>
-                <td className="border-b border-[#F1F5F9] px-4 py-4">
-                  <textarea
-                    value={row.komposisi}
-                    onChange={(e) => setRow(i, "komposisi", e.target.value)}
-                    placeholder="Salin komposisi dari label kemasan..."
-                    rows={3}
-                    className="min-h-[88px] w-full resize-y rounded-lg border border-[#CBD5E1] bg-white px-3 py-2.5 text-sm text-[#1F2937] outline-none transition focus:border-[#0E6F40] focus:ring-2 focus:ring-[#0E6F40]/10"
-                  />
-                </td>
-                <td className="border-b border-[#F1F5F9] px-4 py-4">
-                  <textarea
-                    value={row.zatAditif}
-                    onChange={(e) => setRow(i, "zatAditif", e.target.value)}
-                    placeholder="Contoh: Tartrazin (pewarna), Aspartam (pemanis)..."
-                    rows={3}
-                    className="min-h-[88px] w-full resize-y rounded-lg border border-[#CBD5E1] bg-white px-3 py-2.5 text-sm text-[#1F2937] outline-none transition focus:border-[#0E6F40] focus:ring-2 focus:ring-[#0E6F40]/10"
-                  />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+    <div className={`mt-1.5 text-[11px] font-medium ${ok ? "text-[#0F766E]" : "text-[#D97706]"}`}>
+      {ok ? `✓ ${n}/${min} kata` : `${n}/${min} kata`}
     </div>
   );
 }
 
-function Screen2({ content, answers, setAns }: any) {
-  const c = content as any;
+function Screen0({
+  user,
+  kelas,
+  kelompok,
+  onStartFullscreen,
+  consent,
+  setConsent,
+}: {
+  user: { name: string };
+  kelas: string;
+  kelompok: string;
+  onStartFullscreen: () => Promise<void>;
+  consent: boolean;
+  setConsent: (v: boolean) => void;
+}) {
   return <div className="mt-5 space-y-5">
-    <div><FieldLabel>Nama kelompok / kode kelompok</FieldLabel><Input value={answers.kelompok || ""} onChange={v => setAns("kelompok", v)} placeholder="Contoh: Kelompok 1 / IX-A" /></div>
-    {c.peranKelompok && <div><p className="text-sm font-medium text-[#1F2937]">Pembagian peran</p><div className="mt-2 grid gap-3 sm:grid-cols-2">{c.peranKelompok.map((p: string, i: number) => <div key={i}><FieldLabel>{p}</FieldLabel><Input value={answers[`peran_${i}`] || ""} onChange={v => setAns(`peran_${i}`, v)} placeholder="Nama murid" /></div>)}</div></div>}
-    {c.bidangJigsaw && <div><p className="text-sm font-medium text-[#1F2937]">Pilih bidang ahli (Jigsaw)</p><div className="mt-2 grid gap-2 sm:grid-cols-2">{c.bidangJigsaw.map((b: any) => <label key={b.kode} className="flex items-center gap-2 rounded-xl border border-[#E5DCD3] p-3 text-sm"><input type="radio" name="jigsaw" checked={answers.jigsaw === b.kode} onChange={() => setAns("jigsaw", b.kode)} /><span><span className="font-semibold">Bidang {b.kode}:</span> {b.nama}</span></label>)}</div></div>}
-    {c.kasus && Array.isArray(c.kasus) && c.kasus[0]?.kode && <div><FieldLabel>Pilih kasus kelompok (A/B/C/D)</FieldLabel><div className="mt-2 grid gap-2 sm:grid-cols-2">{c.kasus.map((k: any) => <label key={k.kode} className="flex items-center gap-2 rounded-xl border border-[#E5DCD3] p-3 text-sm"><input type="radio" name="kasus_pilih" checked={answers.kasus_pilih === k.kode} onChange={() => setAns("kasus_pilih", k.kode)} /><span><span className="font-semibold">Kasus {k.kode}</span> — {k.judul}</span></label>)}</div></div>}
-    {c.dilema && <div><FieldLabel>Pilih dilema</FieldLabel><div className="mt-2 space-y-2">{c.dilema.map((d: any) => <label key={d.kode} className="flex items-center gap-2 rounded-xl border border-[#E5DCD3] p-3 text-sm"><input type="radio" name="dilema_pilih" checked={answers.dilema_pilih === d.kode} onChange={() => setAns("dilema_pilih", d.kode)} /><span>{d.title}</span></label>)}</div></div>}
-    <div><FieldLabel>Rumusan pertanyaan penyelidikan kelompok</FieldLabel><TextArea value={answers.rumusan || ""} onChange={v => setAns("rumusan", v)} placeholder="Tuliskan rumusan pertanyaan kelompok..." /></div>
+    <div className="flex flex-wrap gap-x-10 gap-y-2">
+      <p className="mt-2 text-sm text-[#5F6B68]">Nama: <span className="font-medium text-[#1F2937]">{user.name || "-"}</span></p>
+      <p className="mt-2 text-sm text-[#5F6B68]">Kelas: <span className="font-medium text-[#1F2937]">{kelas || "-"}</span></p>
+      <p className="mt-2 text-sm text-[#5F6B68]">Kelompok: <span className="font-medium text-[#1F2937]">{kelompok || "-"}</span></p>
+      <p className="mt-2 text-sm text-[#5F6B68]">Waktu: <span className="font-medium text-[#1F2937]">3.00</span></p>
+    </div>
 
-    {c.tabel1Kolom && <ProductTable answers={answers} setAns={setAns} />}
+    <div className="rounded-xl border border-[#DCEAE6] bg-white p-4">
+      <div className="flex items-start gap-3"><ShieldCheck className="mt-0.5 size-5 text-[#0F766E]" /><div><p className="text-sm font-medium text-[#1F2937]">Kesepakatan Fokus (wajib)</p><p className="mt-1 text-sm text-[#5F6B68]">Aku siap belajar dalam Mode Fokus. Satu layar satu tugas. Kalau butuh informasi, aku membuka Kartu Info, bukan tab lain.</p>
+        <label className="mt-3 flex items-start gap-2 text-sm text-[#1F2937]"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} className="mt-1" /> <span>Saya memahami dan menyetujui aturan fokus belajar ini.</span></label>
+      </div></div>
+    </div>
+    {/* <div className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-sm font-medium text-[#92400E]">Mode layar penuh (diwajibkan)</p>
+          <p className="mt-1 text-sm text-[#B45309]">Aktifkan fullscreen agar kamu lebih fokus saat mengerjakan LKPD.</p>
+        </div>
+        <button type="button" onClick={onStartFullscreen} className="inline-flex items-center gap-2 rounded-xl bg-[#F59E0B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#D97706]">
+          <Maximize2 className="size-4" /> Aktifkan Fullscreen
+        </button>
+      </div>
+    </div> */}
   </div>;
 }
 
-function Screen3({ content, answers, setAns, checkCheckpoint, checkpointOk, checkpointMsg, practicumPause, setPracticumPause, lkpdId }: any) {
+function CheckpointBox({ cp, answers, setAns, checkCheckpoint, checkpointOk, checkpointMsg, compact }: { cp: Checkpoint; answers: Answers; setAns: (k: string, v: string) => void; checkCheckpoint: (cp: Checkpoint) => void; checkpointOk: Record<string, boolean>; checkpointMsg: Record<string, string>; compact?: boolean }) {
+  const val = answers[cp.id] ?? "";
+  return <div className={`rounded-xl border border-[#F0D9A8] bg-[#FFF9ED] ${compact ? "p-3" : "mt-6 p-4"}`}>
+    <p className="text-sm font-semibold text-[#92400E]">Checkpoint Fokus 1</p>
+    <p className="mt-1 text-sm text-[#78350F]">{cp.prompt}</p>
+    <div className={`mt-3 ${compact ? "grid gap-2 sm:grid-cols-2" : "space-y-2"}`}>{cp.options.map(o => (
+      <label key={o.key} className="flex items-start gap-2 text-sm text-[#1F2937]"><input type="radio" name={cp.id} checked={val === o.key} onChange={() => setAns(cp.id, o.key)} className="mt-1" /> <span><span className="font-medium uppercase">{o.key}.</span> {o.text}</span></label>
+    ))}</div>
+    <button onClick={() => checkCheckpoint(cp)} className="mt-3 rounded-lg bg-[#D97706] px-3 py-1.5 text-xs font-semibold text-white">Cek Jawaban</button>
+    {checkpointMsg[cp.id] ? <p className={`mt-2 text-sm ${checkpointOk[cp.id] ? "text-green-700" : "text-red-700"}`}>{checkpointMsg[cp.id]}</p> : null}
+  </div>;
+}
+
+function ZoomableImage({ src, alt, className }: { src: string; alt: string; className?: string }) {
+  const [open, setOpen] = React.useState(false);
+  const [broken, setBroken] = React.useState(false);
+  return <>
+    <button type="button" onClick={() => !broken && setOpen(true)} className={`group relative block w-full overflow-hidden rounded-xl border border-[#E7E2D9] bg-white ${className ?? ""}`}>
+      {!broken ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt={alt} className="h-full w-full object-contain bg-[#FAF8F4]" loading="lazy" onError={() => setBroken(true)} />
+      ) : (
+        <div className="flex h-full min-h-[180px] w-full flex-col items-center justify-center gap-2 bg-[#FAF8F4] p-4 text-center">
+          <div className="rounded-full bg-[#EDF8F3] px-3 py-1 text-[11px] font-medium text-[#0F766E]">Gambar komposisi asli</div>
+          <p className="text-sm font-medium text-[#1F2937]">Letakkan file gambar di:</p>
+          <code className="rounded bg-white px-2 py-1 text-[11px] text-[#6B7280] border border-[#E7E2D9]">{src}</code>
+          <p className="text-[11px] text-[#8A9490]">Klik area ini setelah file ditambahkan untuk memperbesar.</p>
+        </div>
+      )}
+      {!broken && <span className="absolute bottom-2 right-2 rounded-lg bg-black/55 px-2 py-1 text-[10px] font-medium text-white opacity-90">Klik untuk perbesar</span>}
+    </button>
+    {open && !broken ? (
+      <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4" onClick={() => setOpen(false)} role="dialog" aria-modal="true">
+        <div className="max-h-full max-w-5xl overflow-auto rounded-2xl bg-white p-2" onClick={e => e.stopPropagation()}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={src} alt={alt} className="h-auto max-h-[85vh] w-auto max-w-full object-contain" />
+          <div className="flex justify-end p-2"><button type="button" onClick={() => setOpen(false)} className="rounded-lg border border-[#E7E2D9] px-3 py-1.5 text-sm text-[#374151]">Tutup</button></div>
+        </div>
+      </div>
+    ) : null}
+  </>;
+}
+
+function Screen1({ content, lkpdId, answers, setAns, checkCheckpoint, checkpointOk, checkpointMsg, compact }: any) {
   const c = content as any;
+  const isLkpd1 = lkpdId === "lkpd-1";
+  const dugaan = (c.dugaanAwal || []) as string[];
+
+  return <div className={compact ? "flex h-full min-h-0 flex-col gap-3" : "mt-5 space-y-5"}>
+    {/* Kasus pemantik */}
+    {isLkpd1 && c.kasus?.title ? (
+      <div className={compact ? "grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-2" : "grid grid-cols-1 gap-4 lg:grid-cols-2"}>
+        <div className={`rounded-xl border border-[#DCEAE6] bg-[#F7FAF9] ${compact ? "min-h-0 overflow-auto p-3" : "p-4"}`}>
+          <p className="font-medium text-[#1F2937]">{c.kasus.title}</p>
+          <p className={`mt-2 text-sm leading-6 text-[#4B5563] ${compact ? "line-clamp-4 lg:line-clamp-none" : ""}`}>{c.kasus.narasi}</p>
+          <p className="text-xs tracking-[0.12em]">
+            <b>Tugas pengamatan kemasan:</b> Putar botol 3D di sebelah kanan ke sisi belakang (atau buka tampilan label belakang) untuk membaca daftar komposisinya secara langsung.
+          </p>
+          {/* {c.kasus?.komposisi && (
+            <div className="mt-3">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#0F766E]">Komposisi pada label</p>
+              <ul className={`mt-2 grid gap-1.5 ${compact ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1 sm:grid-cols-2"}`}>
+                {c.kasus.komposisi.map((k: string, i: number) => (
+                  <li key={i} className="rounded-lg bg-white border border-[#E7E2D9] px-2.5 py-1.5 text-[12px] leading-5 text-[#4B5563]">{k}</li>
+                ))}
+              </ul>
+            </div>
+          )} */}
+        </div>
+        <div className={`min-h-0 ${compact ? "flex flex-col" : ""}`}>
+          <p className="mb-2 text-sm font-medium text-[#1F2937]">Gambar asli komposisi kemasan</p>
+          <ZoomableImage src="/images/lkpd/lkpd1-komposisi.jpg" alt="Foto asli komposisi kemasan minuman biru Raka" className={compact ? "min-h-[180px] flex-1 lg:min-h-0" : "h-[280px] sm:h-[340px]"} />
+        </div>
+      </div>
+    ) : (
+      <>
+        {c.kasus?.title && <div className="rounded-xl bg-[#F7FAF9] border border-[#DCEAE6] p-4"><p className="font-medium text-[#1F2937]">{c.kasus.title}</p><p className="mt-2 text-sm leading-6 text-[#4B5563]">{c.kasus.narasi}</p></div>}
+        {c.kasus?.komposisi && <Bottle3D title={c.kasus.title} composition={c.kasus.komposisi} />}
+        {Array.isArray(c.kasus) && !c.ujiKunyit && !c.bidangJigsaw && <div className="space-y-3">{c.kasus.map((k: any) => <div key={k.kode || k.title} className="rounded-xl bg-[#F7FAF9] border border-[#DCEAE6] p-4"><p className="font-medium text-[#1F2937]">{k.kode ? `Kasus ${k.kode}: ` : ""}{k.title || k.judul}</p><p className="mt-1 text-sm text-[#4B5563]">{k.deskripsi}</p>{k.fokus && <p className="mt-1 text-xs text-[#6B7280]">Fokus: {k.fokus}</p>}</div>)}</div>}
+
+        {Array.isArray(c.kasus) && c.bidangJigsaw && (
+          <div className="grid gap-4 xl:grid-cols-[minmax(0,340px)_minmax(0,1fr)] xl:items-start">
+            <div className="space-y-3">
+              <p className="text-sm font-medium text-[#1F2937]">Kasus pemantik</p>
+              {c.kasus.map((k: any) => (
+                <div key={k.kode || k.title} className="rounded-xl bg-[#F7FAF9] border border-[#DCEAE6] p-4">
+                  <p className="font-medium text-[#1F2937]">{k.title || k.judul}</p>
+                  <p className="mt-1 text-sm leading-6 text-[#4B5563]">{k.deskripsi}</p>
+                  {k.fokus && <p className="mt-1 text-xs text-[#6B7280]">Fokus: {k.fokus}</p>}
+                </div>
+              ))}
+            </div>
+            <VapeAerosol3D />
+          </div>
+        )}
+
+        {Array.isArray(c.kasus) && c.ujiKunyit && (
+          <div className="grid gap-4 xl:grid-cols-[minmax(0,340px)_minmax(0,1fr)] xl:items-start">
+            <div className="space-y-3">
+              <p className="text-sm font-medium text-[#1F2937]">Pilih & pahami kasus kelompok</p>
+              {c.kasus.map((k: any) => (
+                <div key={k.kode || k.title} className="rounded-xl bg-[#F7FAF9] border border-[#DCEAE6] p-4">
+                  <p className="font-medium text-[#1F2937]">{k.kode ? `Kasus ${k.kode}: ` : ""}{k.title || k.judul}</p>
+                  <p className="mt-1 text-sm leading-6 text-[#4B5563]">{k.deskripsi}</p>
+                  {k.fokus && <p className="mt-1 text-xs leading-5 text-[#6B7280]">Fokus: {k.fokus}</p>}
+                </div>
+              ))}
+            </div>
+            <TurmericTest3D />
+          </div>
+        )}
+        {c.dilema && (
+          <div className="grid gap-4 xl:grid-cols-[minmax(0,340px)_minmax(0,1fr)] xl:items-start">
+            <div className="space-y-3">
+              <p className="text-sm font-medium text-[#1F2937]">Pilih dilema</p>
+              {c.dilema.map((d: any) => (
+                <div key={d.kode} className="rounded-xl bg-[#F7FAF9] border border-[#DCEAE6] p-4">
+                  <p className="font-medium text-[#1F2937]">{d.title}</p>
+                  <p className="mt-1 text-sm leading-6 text-[#4B5563]">{d.deskripsi}</p>
+                  <p className="mt-1 text-xs text-[#0F766E]">Luaran: {d.luaran}</p>
+                </div>
+              ))}
+            </div>
+            <DecisionBalance3D />
+          </div>
+        )}
+      </>
+    )}
+
+    {/* Hipotesis */}
+    <div className={compact ? "shrink-0" : ""}>
+      <p className="text-sm font-medium text-[#1F2937]">{isLkpd1 ? "Hipotesisku (3 Pertanyaan)" : "Hipotesis (jawab mandiri, tidak dinilai benar-salah)"}</p>
+      {isLkpd1 ? (
+        <div className="mt-3 flex flex-col gap-3 md:flex-row">
+          <div className={`flex-1 rounded-xl border border-[#E7E2D9] bg-[#FAF8F4] ${compact ? "p-3" : "p-4"}`}>
+            <FieldLabel>1. Menurutmu, apa yang membuat minuman Raka terasa manis padahal tertulis "0% Gula"?</FieldLabel>
+            <TextArea value={answers["dugaan_0"] || ""} onChange={v => setAns("dugaan_0", v)} placeholder="Menurutmu, apa yang membuat minuman Raka terasa manis padahal tertulis '0%' Gula?" rows={compact ? 3 : 4} className={compact ? "min-h-[84px]" : ""} />
+            <WordCounter text={answers["dugaan_0"] || ""} min={10} />
+          </div>
+          <div className={`flex-1 rounded-xl border border-[#E7E2D9] bg-[#FAF8F4] ${compact ? "p-3" : "p-4"}`}>
+            <FieldLabel>2. Dari mana warna birunya berasal? Jelaskan dugaanmu.</FieldLabel>
+            <TextArea value={answers["dugaan_1"] || ""} onChange={v => setAns("dugaan_1", v)} placeholder="Dari mana warna birunya berasal? Jelaskan dugaanmu." rows={compact ? 3 : 4} className={compact ? "min-h-[84px]" : ""} />
+            <WordCounter text={answers["dugaan_1"] || ""} min={10} />
+          </div>
+          <div className={`flex-1 rounded-xl border border-[#E7E2D9] bg-[#FAF8F4] ${compact ? "p-3" : "p-4"}`}>
+            <FieldLabel>3. Apakah minuman ini berbahaya? Mengapa kamu berpendapat begitu?</FieldLabel>
+            <TextArea value={answers["dugaan_2"] || ""} onChange={v => setAns("dugaan_2", v)} placeholder="Apakah minuman ini berbahaya? Mengapa kamu berpendapat begitu?" rows={compact ? 3 : 4} className={compact ? "min-h-[84px]" : ""} />
+            <WordCounter text={answers["dugaan_2"] || ""} min={10} />
+          </div>
+        </div>
+      ) : (
+        <div className="mt-3 space-y-4">{dugaan.map((q: string, i: number) => <div key={i}><FieldLabel>{i + 1}. {q}</FieldLabel><TextArea value={answers[`dugaan_${i}`] || ""} onChange={v => setAns(`dugaan_${i}`, v)} placeholder="Tulis hipotesismu..." /></div>)}</div>
+      )}
+    </div>
+
+    {c.checkpoint1 && <div className={compact ? "shrink-0" : ""}><CheckpointBox cp={c.checkpoint1} answers={answers} setAns={setAns} checkCheckpoint={checkCheckpoint} checkpointOk={checkpointOk} checkpointMsg={checkpointMsg} compact={compact} /></div>}
+  </div>;
+}
+
+function Screen2({ content, lkpdId, answers, setAns, classId = "", kelompok = "", userName = "" }: any) {
+  const c = content as any;
+  const rumusan = answers.rumusan || "";
+  const rumusanMin = lkpdId === "lkpd-1" ? 8 : 0;
+  const groupId = classId && kelompok ? makeGroupId(classId, kelompok) : "";
+  const productRows = React.useMemo(() => parseProductsFromAnswers(answers.group_products), [answers.group_products]);
+  const [organizeReadOnly, setOrganizeReadOnly] = React.useState(false);
+
+  if (lkpdId === "lkpd-1") {
+    return <div className="mt-5 space-y-6">
+      <Lkpd1Screen2Organize
+        groupId={groupId}
+        groupName={kelompok}
+        productsValid={validateGroupProducts(productRows).ok}
+        onStateChange={(s) => {
+          setOrganizeReadOnly(s.isReadOnly);
+          setAns("__l1s2_roles_ok", s.roles.slice(0,4).every((r)=>r.memberUserId) ? "1" : "0");
+          setAns("__l1s2_rumusan_ok", s.rumusan.trim().length >= 10 ? "1" : "0");
+          setAns("__l1s2_published_complete", s.hasPublishedComplete ? "1" : "0");
+          setAns("__l1s2_unsent", s.hasUnsentChanges ? "1" : "0");
+          setAns("__l1s2_is_filler", s.isFiller ? "1" : "0");
+        }}
+      />
+
+      <GroupProductsTable
+        groupId={groupId}
+        groupName={kelompok}
+        currentUserName={userName}
+        value={productRows}
+        onChange={(rows) => setAns("group_products", JSON.stringify(rows))}
+        readOnly={organizeReadOnly}
+      />
+    </div>;
+  }
+
   return <div className="mt-5 space-y-5">
-    {lkpdId === "lkpd-2" && <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#DCEAE6] bg-[#F3FAF8] p-3"><p className="text-sm text-[#1F2937]">Mode praktikum: jeda deteksi idle (sesuai rancangan, maks 15 menit).</p><button onClick={() => setPracticumPause(!practicumPause)} className="inline-flex items-center gap-2 rounded-lg border border-[#B9D8D2] bg-white px-3 py-1.5 text-xs font-medium text-[#1B6463]">{practicumPause ? <><PlayCircle className="size-4" />Lanjutkan Deteksi</> : <><PauseCircle className="size-4" />Sedang Praktikum</>}</button>{practicumPause && <span className="text-xs text-amber-700">Idle dipause</span>}</div>}
+    <div><FieldLabel>Nama kelompok / kode kelompok</FieldLabel><Input value={answers.kelompok || ""} onChange={v => setAns("kelompok", v)} placeholder="Contoh: Kelompok 1 / IX-A" /></div>
+    {c.peranKelompok && <div><p className="text-sm font-medium text-[#1F2937]">Pembagian peran</p><div className="mt-2 grid gap-3 sm:grid-cols-2">{c.peranKelompok.map((p: string, i: number) => <div key={i}><FieldLabel>{p}</FieldLabel><Input value={answers[`peran_${i}`] || ""} onChange={v => setAns(`peran_${i}`, v)} placeholder="Nama murid" /></div>)}</div></div>}
+    {c.bidangJigsaw && <div><p className="text-sm font-medium text-[#1F2937]">Pilih bidang ahli (Jigsaw)</p><div className="mt-2 grid gap-2 sm:grid-cols-2">{c.bidangJigsaw.map((b: any) => <label key={b.kode} className="flex items-center gap-2 rounded-xl border border-[#E7E2D9] p-3 text-sm"><input type="radio" name="jigsaw" checked={answers.jigsaw === b.kode} onChange={() => setAns("jigsaw", b.kode)} /><span><span className="font-semibold">Bidang {b.kode}:</span> {b.nama}</span></label>)}</div></div>}
+    <div>
+      <FieldLabel>Rumusan pertanyaan penyelidikan / masalah utama kelompok</FieldLabel>
+      <TextArea value={rumusan} onChange={v => setAns("rumusan", v)} placeholder="Tuliskan rumusan pertanyaan kelompok..." />
+      {rumusanMin > 0 ? <WordCounter text={rumusan} min={rumusanMin} /> : null}
+    </div>
+    <div><FieldLabel>Rencana / alternatif yang akan diselidiki (minimal 3 poin, pisahkan baris)</FieldLabel><TextArea value={answers.rencana || ""} onChange={v => setAns("rencana", v)} rows={4} placeholder={"1. ...\n2. ...\n3. ..."} /></div>
+  </div>;
+}
 
-    {c.kasus?.komposisi && <div><p className="text-sm font-medium text-[#1F2937]">Kartu Info 1 (ringkas): Golongan & Kode INS</p><p className="mt-1 text-sm text-[#6B7280]">Gunakan referensi INS/golongan untuk mengklasifikasikan temuan pada label produk.</p><div className="mt-2 overflow-x-auto"><table className="w-full text-sm border border-[#E5DCD3]"><thead className="bg-[#FAF8F4]"><tr>{["Golongan", "Contoh Kode/INS", "Fungsi"].map(h => <th key={h} className="border-b border-[#E5DCD3] px-3 py-2 text-left font-medium">{h}</th>)}</tr></thead><tbody>
-      {[["Pewarna", "Tartrazin (102), Karamel (150), Biru berlian FCF (133)", "Memberi/menegaskan warna"], ["Pemanis", "Aspartam (951), Siklamat (952), Sukralosa (955), Asesulfam-K (950)", "Memberi rasa manis"], ["Pengawet", "Natrium benzoat (211), Kalium sorbat (202)", "Mencegah kerusakan mikroba"], ["Penguat rasa", "MSG/Mononatrium glutamat (621)", "Memperkuat cita rasa"], ["Pengatur keasaman", "Asam sitrat (330)", "Mengatur keasaman"], ["Antioksidan", "Asam askorbat (300), TBHQ (319)", "Mencegah oksidasi"]].map((r, i) => <tr key={i} className="odd:bg-white even:bg-[#FCFAF7]">{r.map((cell, j) => <td key={j} className="border-b border-[#EFEAE2] px-3 py-2 align-top">{cell}</td>)}</tr>)}
-    </tbody></table></div></div>}
+function Screen3({ content, answers, setAns, checkCheckpoint, checkpointOk, checkpointMsg, practicumPause, setPracticumPause, lkpdId, classId = "", kelompok = "", userName = "" }: any) {
+  const c = content as any;
+  const groupId = classId && kelompok ? makeGroupId(classId, kelompok) : "";
+  const products = React.useMemo(() => parseProductsFromAnswers(answers.group_products), [answers.group_products]);
 
-    {c.tabel1Kolom && <div><FieldLabel>Tabel 1 — Klasifikasi Zat Aditif (isi minimal 3 baris, pisahkan kolom dengan " | ")</FieldLabel><p className="mb-2 text-xs text-[#6B7280]">Format: Nama Merk | Nama Bahan | Kode INS | Golongan | Fungsi | Alami/Sintetis</p><TextArea rows={6} value={answers.tabel1 || ""} onChange={v => setAns("tabel1", v)} placeholder={"Contoh:\nMinuman Biru Raka | Sukralosa | 955 | Pemanis | Memberi rasa manis | Sintetis\nMinuman Biru Raka | Biru berlian FCF | 133 | Pewarna | Memberi warna biru | Sintetis"} /></div>}
+  // (Tabel 1 LKPD 1 sekarang menggunakan komponen terstruktur + grafik otomatis.)
+
+  return <div className="mt-5 space-y-5">
+    {lkpdId === "lkpd-2" && <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#DCEAE6] bg-[#F3FAF8] p-3"><p className="text-sm text-[#1F2937]">Mode praktikum: jeda deteksi idle (sesuai rancangan, maks 15 menit).</p><button onClick={() => setPracticumPause(!practicumPause)} className="inline-flex items-center gap-2 rounded-lg border border-[#B9D8D2] bg-white px-3 py-1.5 text-xs font-medium text-[#0F766E]">{practicumPause ? <><PlayCircle className="size-4" />Lanjutkan Deteksi</> : <><PauseCircle className="size-4" />Sedang Praktikum</>}</button>{practicumPause && <span className="text-xs text-amber-700">Idle dipause</span>}</div>}
+    {c.tabel1Kolom && lkpdId === "lkpd-1" ? (
+      <GroupAdditivesTable
+        groupId={groupId}
+        groupName={kelompok}
+        products={products}
+        currentUserName={userName}
+        onValidityChange={(ok) => setAns("group_additives_valid", ok ? "1" : "0")}
+      />
+    ) : c.tabel1Kolom ? (
+      <div><FieldLabel>Tabel 1 — Klasifikasi Zat Aditif (isi minimal 3 baris, pisahkan kolom dengan &quot; | &quot;)</FieldLabel><p className="mb-2 text-xs text-[#6B7280]">Format: Nama Merk | Nama Bahan | Kode INS | Golongan | Fungsi | Alami/Sintetis</p><TextArea rows={6} value={answers.tabel1 || ""} onChange={v => setAns("tabel1", v)} placeholder={"Contoh:\nMinuman Biru Raka | Sukralosa | 955 | Pemanis | Memberi rasa manis | Sintetis\nMinuman Biru Raka | Biru berlian FCF | 133 | Pewarna | Memberi warna biru | Sintetis"} /></div>
+    ) : null}
 
     {c.ujiKunyit && <TurmericTest3D />}
 
-    {c.ujiKunyit && <div className="rounded-xl border border-[#E5DCD3] p-4"><p className="text-sm font-medium text-[#1F2937]">Tabel 2 — Uji Kertas Kunyit</p><p className="mt-1 text-sm text-[#6B7280]">Kontrol negatif: {c.ujiKunyit.kontrolNegatif}. Kontrol positif: {c.ujiKunyit.kontrolPositif}.</p><div className="mt-3 space-y-3"><div><FieldLabel>Hasil kontrol negatif</FieldLabel><Input value={answers.uji_negatif || ""} onChange={v => setAns("uji_negatif", v)} placeholder="Warna/hasil..." /></div><div><FieldLabel>Hasil kontrol positif</FieldLabel><Input value={answers.uji_positif || ""} onChange={v => setAns("uji_positif", v)} placeholder="Warna/hasil..." /></div><div><FieldLabel>Hasil sampel kelompok (warna + interpretasi)</FieldLabel><TextArea value={answers.uji_sampel || ""} onChange={v => setAns("uji_sampel", v)} /></div></div></div>}
+    {c.ujiKunyit && <div className="rounded-xl border border-[#E7E2D9] p-4"><p className="text-sm font-medium text-[#1F2937]">Tabel 2 — Uji Kertas Kunyit</p><p className="mt-1 text-sm text-[#6B7280]">Kontrol negatif: {c.ujiKunyit.kontrolNegatif}. Kontrol positif: {c.ujiKunyit.kontrolPositif}.</p><div className="mt-3 space-y-3"><div><FieldLabel>Hasil kontrol negatif</FieldLabel><Input value={answers.uji_negatif || ""} onChange={v => setAns("uji_negatif", v)} placeholder="Warna/hasil..." /></div><div><FieldLabel>Hasil kontrol positif</FieldLabel><Input value={answers.uji_positif || ""} onChange={v => setAns("uji_positif", v)} placeholder="Warna/hasil..." /></div><div><FieldLabel>Hasil sampel kelompok (warna + interpretasi)</FieldLabel><TextArea value={answers.uji_sampel || ""} onChange={v => setAns("uji_sampel", v)} /></div></div></div>}
 
     {c.adi && <AdiCalculator answers={answers} setAns={setAns} />}
 
     {c.tabelRantai && <div><p className="text-sm font-medium text-[#1F2937]">Tabel Rantai Sebab-Akibat (5 tahap)</p><div className="mt-2 space-y-3">{c.tabelRantai.map((t: string, i: number) => <div key={i}><FieldLabel>{i + 1}. {t}</FieldLabel><TextArea value={answers[`rantai_${i}`] || ""} onChange={v => setAns(`rantai_${i}`, v)} rows={2} /></div>)}</div></div>}
 
-    {c.kriteria && <div><p className="text-sm font-medium text-[#1F2937]">Matriks Keputusan (skor 1–3 + alasan wajib)</p><div className="mt-2 overflow-x-auto"><table className="w-full text-sm border border-[#E5DCD3]"><thead className="bg-[#FAF8F4]"><tr><th className="px-3 py-2 text-left border-b border-[#E5DCD3]">Kriteria</th><th className="px-3 py-2 text-left border-b border-[#E5DCD3]">Skor (1-3)</th><th className="px-3 py-2 text-left border-b border-[#E5DCD3]">Alasan (wajib)</th></tr></thead><tbody>{c.kriteria.map((k: string, i: number) => { const skor = Number(answers[`mk_skor_${i}`] || 0); return <tr key={i} className="odd:bg-white even:bg-[#FCFAF7]"><td className="px-3 py-2 border-b border-[#EFEAE2]">{k}</td><td className="px-3 py-2 border-b border-[#EFEAE2]"><select value={answers[`mk_skor_${i}`] || ""} onChange={e => setAns(`mk_skor_${i}`, e.target.value)} className="rounded-lg border border-[#E5DCD3] px-2 py-1"><option value="">-</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></td><td className="px-3 py-2 border-b border-[#EFEAE2]"><input value={answers[`mk_alasan_${i}`] || ""} onChange={e => setAns(`mk_alasan_${i}`, e.target.value)} className="w-full rounded-lg border border-[#E5DCD3] px-2 py-1" placeholder="Alasan..." /></td></tr>; })}</tbody></table></div><p className="mt-2 text-sm text-[#1F2937]">Total skor: <span className="font-semibold">{c.kriteria.reduce((acc: number, _: any, i: number) => acc + (Number(answers[`mk_skor_${i}`] || 0) || 0), 0)}</span></p></div>}
+    {c.kriteria && <div><p className="text-sm font-medium text-[#1F2937]">Matriks Keputusan (skor 1–3 + alasan wajib)</p><div className="mt-2 overflow-x-auto"><table className="w-full text-sm border border-[#E7E2D9]"><thead className="bg-[#FAF8F4]"><tr><th className="px-3 py-2 text-left border-b border-[#E7E2D9]">Kriteria</th><th className="px-3 py-2 text-left border-b border-[#E7E2D9]">Skor (1-3)</th><th className="px-3 py-2 text-left border-b border-[#E7E2D9]">Alasan (wajib)</th></tr></thead><tbody>{c.kriteria.map((k: string, i: number) => (<tr key={i} className="odd:bg-white even:bg-[#FCFAF7]"><td className="px-3 py-2 border-b border-[#EFEAE2]">{k}</td><td className="px-3 py-2 border-b border-[#EFEAE2]"><select value={answers[`mk_skor_${i}`] || ""} onChange={e => setAns(`mk_skor_${i}`, e.target.value)} className="rounded-lg border border-[#E7E2D9] px-2 py-1"><option value="">-</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></td><td className="px-3 py-2 border-b border-[#EFEAE2]"><input value={answers[`mk_alasan_${i}`] || ""} onChange={e => setAns(`mk_alasan_${i}`, e.target.value)} className="w-full rounded-lg border border-[#E7E2D9] px-2 py-1" placeholder="Alasan..." /></td></tr>))}</tbody></table></div><p className="mt-2 text-sm text-[#1F2937]">Total skor: <span className="font-semibold">{c.kriteria.reduce((acc: number, _: any, i: number) => acc + (Number(answers[`mk_skor_${i}`] || 0) || 0), 0)}</span></p></div>}
 
-    <div><p className="text-sm font-medium text-[#1F2937]">Pertanyaan analisis</p><div className="mt-3 space-y-4">{(c.analisis || ["Tuliskan hasil analisis kelompok berdasarkan data/bukti yang kalian kumpulkan."]).map((q: string, i: number) => <div key={i}><FieldLabel>{i + 1}. {q}</FieldLabel><TextArea value={answers[`analisis_${i}`] || ""} onChange={v => setAns(`analisis_${i}`, v)} rows={3} /></div>)}</div></div>
+    <div>
+      <p className="text-sm font-medium text-[#1F2937]">Pertanyaan Analisis Mendalam (LKPD 1)</p>
+      <div className="mt-3 space-y-4">
+        {(c.analisis || ["Tuliskan hasil analisis kelompok berdasarkan data/bukti yang kalian kumpulkan."]).map((item: any, i: number) => {
+          const q = typeof item === "string" ? item : item.q;
+          const placeholder = typeof item === "string" ? `Tulis jawaban pertanyaan ${i + 1}...` : (item.placeholder || `Tulis jawaban pertanyaan ${i + 1}...`);
+          const guideLabel = typeof item === "string" ? null : item.alasanLabel;
+          const minWords = typeof item === "string" ? 0 : (item.minWords ?? 10);
+          const requireKarena = typeof item === "string" ? false : !!item.requireKarena;
+          const answerKey = `analisis_${i}`;
+          const answerText = answers[answerKey] || "";
+          const wc = wordCount(answerText);
+          const hasKarena = /\bkarena\b/i.test(answerText);
+          const answerOk = minWords > 0 ? (wc >= minWords && (!requireKarena || hasKarena)) : answerText.trim().length > 0;
+          return (
+            <div key={i} className="rounded-xl border border-[#E7E2D9] bg-[#FAF8F4] p-4">
+              <FieldLabel>{i + 1}. {q}</FieldLabel>
+              <TextArea value={answerText} onChange={v => setAns(answerKey, v)} rows={3} placeholder={placeholder} />
+              {guideLabel ? <p className="mt-2 text-xs text-[#6B7280]">{guideLabel}</p> : null}
+              {minWords > 0 ? (
+                <div className="mt-1 text-[11px]">
+                  <span className={answerOk ? "text-[#0F766E]" : "text-amber-700"}>
+                    {wc} / {minWords} kata{requireKarena ? (hasKarena ? "" : " · sertakan kata \"karena\"") : ""}
+                  </span>
+                </div>
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+    </div>
 
     {c.checkpoint2 && <CheckpointBox cp={c.checkpoint2} answers={answers} setAns={setAns} checkCheckpoint={checkCheckpoint} checkpointOk={checkpointOk} checkpointMsg={checkpointMsg} />}
   </div>;
@@ -551,33 +771,67 @@ function AdiCalculator({ answers, setAns }: any) {
 }
 
 function getLkpd1Recap(answers: Answers) {
-  let products: any[] = [];
-  try { const pr = JSON.parse(answers.lkpd1_products || "[]"); if (Array.isArray(pr)) products = pr; } catch {}
-  const filled = products.filter((r: any) => r?.namaMerk || r?.komposisi || r?.zatAditif);
-  const names = filled.map((r: any) => r.namaMerk).filter(Boolean);
-  const zatTexts = filled.map((r: any) => String(r.zatAditif || "")).join(", ");
-  const allText = `${zatTexts}\n${answers.tabel1 || ""}`.toLowerCase();
-  const syntheticKeywords = ["tartrazin","sunset","karamel","pewarna","msg","mononatrium","natrium benzoat","benzoat","sorbat","aspartam","siklamat","sakarin","sukralosa","asesulfam","nitrit","nitrat","tb hq","tbhq","bht","bha","sintetis"];
-  const naturalKeywords = ["gula","garam","kurkumin","daun suji","nanas","karamel alami","asam sitrat","cuka","pektin","lesitin","kitosan","alami"];
-  const isSynthetic = syntheticKeywords.some(k => allText.includes(k));
-  const isNatural = naturalKeywords.some(k => allText.includes(k));
-  const zatCountMatch = (answers.tabel1 || "").trim() ? (answers.tabel1 || "").trim().split(/\n+/).filter(Boolean).length : (zatTexts ? zatTexts.split(",").map((x:string)=>x.trim()).filter(Boolean).length : 0);
-  const dominant = allText.includes("pewarna") ? "pewarna" : allText.includes("pemanis") ? "pemanis" : allText.includes("pengawet") ? "pengawet" : allText.includes("penyedap") || allText.includes("msg") ? "penyedap" : "zat aditif";
-  return { produk: names.length ? names.join(", ") : "-", total: zatCountMatch, dominant, sintetis: isSynthetic ? (zatTexts || "terdeteksi (lihat Tabel 1)") : "-", alami: isNatural ? "terdeteksi (lihat Tabel 1/label)" : "-", zatList: zatTexts };
+  // Prefer current LKPD-1 format (group_products + additives summary from Tabel 1).
+  let products: any[] = parseProductsFromAnswers(answers.group_products);
+  if (products.length === 0) {
+    try { const pr = JSON.parse(answers.lkpd1_products || "[]"); if (Array.isArray(pr)) products = pr; } catch { }
+  }
+
+  const filled = products.filter((r: any) => r?.brand || r?.namaMerk || r?.composition || r?.komposisi || r?.additivesRaw || r?.zatAditif);
+  const names = filled.map((r: any) => r.brand || r.namaMerk).filter(Boolean);
+  const zatTextsFromProducts = filled.map((r: any) => String(r.additivesRaw || r.zatAditif || "")).filter(Boolean).join(", ");
+
+  let additives: any[] = [];
+  try {
+    const raw = JSON.parse(answers.group_additives_summary || "[]");
+    if (Array.isArray(raw)) additives = raw;
+  } catch { }
+
+  const additiveNames = additives.map((a: any) => String(a?.name || "").trim()).filter(Boolean);
+  const syntheticNames = additives.filter((a: any) => String(a?.origin || "").toLowerCase() === "sintetis").map((a: any) => String(a?.name || "").trim()).filter(Boolean);
+  const naturalNames = additives.filter((a: any) => String(a?.origin || "").toLowerCase() === "alami").map((a: any) => String(a?.name || "").trim()).filter(Boolean);
+
+  const allText = `${zatTextsFromProducts}\n${additiveNames.join(", ")}\n${answers.tabel1 || ""}`.toLowerCase();
+  const syntheticKeywords = ["tartrazin", "sunset", "karamel", "pewarna", "msg", "mononatrium", "natrium benzoat", "benzoat", "sorbat", "aspartam", "siklamat", "sakarin", "sukralosa", "asesulfam", "nitrit", "nitrat", "tb hq", "tbhq", "bht", "bha", "sintetis"];
+  const naturalKeywords = ["gula", "garam", "kurkumin", "daun suji", "nanas", "karamel alami", "asam sitrat", "cuka", "pektin", "lesitin", "kitosan", "alami"];
+  const isSynthetic = syntheticNames.length > 0 || syntheticKeywords.some(k => allText.includes(k));
+  const isNatural = naturalNames.length > 0 || naturalKeywords.some(k => allText.includes(k));
+
+  const zatCountMatch = additives.length > 0
+    ? additives.length
+    : ((answers.tabel1 || "").trim() ? (answers.tabel1 || "").trim().split(/\n+/).filter(Boolean).length : (zatTextsFromProducts ? zatTextsFromProducts.split(",").map((x: string) => x.trim()).filter(Boolean).length : 0));
+
+  const categoryCounts = new Map<string, number>();
+  for (const a of additives) {
+    const cat = String(a?.category || "").trim();
+    if (!cat) continue;
+    categoryCounts.set(cat, (categoryCounts.get(cat) || 0) + 1);
+  }
+  let dominant = "zat aditif";
+  if (categoryCounts.size > 0) {
+    dominant = [...categoryCounts.entries()].sort((a, b) => b[1] - a[1])[0][0];
+  } else {
+    dominant = allText.includes("pewarna") ? "pewarna" : allText.includes("pemanis") ? "pemanis" : allText.includes("pengawet") ? "pengawet" : allText.includes("penyedap") || allText.includes("msg") ? "penyedap rasa" : "zat aditif";
+  }
+
+  const sintetisText = syntheticNames.length > 0 ? syntheticNames.join(", ") : (isSynthetic ? (zatTextsFromProducts || additiveNames.join(", ") || "terdeteksi (lihat Tabel 1)") : "-");
+  const alamiText = naturalNames.length > 0 ? naturalNames.join(", ") : (isNatural ? "terdeteksi (lihat Tabel 1/label)" : "-");
+
+  return { produk: names.length ? names.join(", ") : "-", total: zatCountMatch, dominant, sintetis: sintetisText, alami: alamiText, zatList: zatTextsFromProducts || additiveNames.join(", ") };
 }
 
 function Lkpd1Screen4({ answers, setAns }: { answers: Answers; setAns: (k: string, v: string) => void }) {
   const recap = getLkpd1Recap(answers);
   function fillAuto() {
-    const updates: Record<string,string> = {};
+    const updates: Record<string, string> = {};
     if (!answers.simpulan_produk) updates.simpulan_produk = recap.produk !== "-" ? recap.produk : "";
     if (!answers.simpulan_jumlah) updates.simpulan_jumlah = recap.total ? String(recap.total) : "";
     if (!answers.simpulan_golongan) updates.simpulan_golongan = recap.dominant !== "zat aditif" ? recap.dominant : "";
     if (!answers.simpulan_sintetis) updates.simpulan_sintetis = recap.sintetis !== "-" ? recap.sintetis : "";
     if (!answers.simpulan_alami) updates.simpulan_alami = recap.alami !== "-" ? recap.alami : "";
-    Object.entries(updates).forEach(([k,val]) => setAns(k,val));
+    Object.entries(updates).forEach(([k, val]) => setAns(k, val));
   }
-  const v = (k:string) => answers[k] || "";
+  const v = (k: string) => answers[k] || "";
   return (
     <div className="space-y-5">
       <div>
@@ -606,19 +860,19 @@ function Lkpd1Screen4({ answers, setAns }: { answers: Answers; setAns: (k: strin
         <div className="mt-4 rounded-xl border border-[#E7E2D9] bg-[#FCFBF8] p-4 text-sm leading-8 text-[#374151]">
           <p>
             &quot;Jajanan yang kami selidiki (
-            <input value={v("simpulan_produk")} onChange={(e)=>setAns("simpulan_produk", e.target.value)} placeholder="nama produk" className="mx-1 inline-block w-40 rounded-md border border-[#D7E7E2] bg-white px-2 py-1 text-sm outline-none focus:border-[#1B6463]" />
+            <input value={v("simpulan_produk")} onChange={(e) => setAns("simpulan_produk", e.target.value)} placeholder="nama produk" className="mx-1 inline-block w-40 rounded-md border border-[#D7E7E2] bg-white px-2 py-1 text-sm outline-none focus:border-[#1B6463]" />
             ) mengandung
-            <input value={v("simpulan_jumlah")} onChange={(e)=>setAns("simpulan_jumlah", e.target.value)} placeholder="jumlah" className="mx-1 inline-block w-20 rounded-md border border-[#D7E7E2] bg-white px-2 py-1 text-sm outline-none focus:border-[#1B6463]" />
+            <input value={v("simpulan_jumlah")} onChange={(e) => setAns("simpulan_jumlah", e.target.value)} placeholder="jumlah" className="mx-1 inline-block w-20 rounded-md border border-[#D7E7E2] bg-white px-2 py-1 text-sm outline-none focus:border-[#1B6463]" />
             jenis zat aditif. Golongan yang paling banyak ditemukan adalah
-            <input value={v("simpulan_golongan")} onChange={(e)=>setAns("simpulan_golongan", e.target.value)} placeholder="golongan" className="mx-1 inline-block w-36 rounded-md border border-[#D7E7E2] bg-white px-2 py-1 text-sm outline-none focus:border-[#1B6463]" />
+            <input value={v("simpulan_golongan")} onChange={(e) => setAns("simpulan_golongan", e.target.value)} placeholder="golongan" className="mx-1 inline-block w-36 rounded-md border border-[#D7E7E2] bg-white px-2 py-1 text-sm outline-none focus:border-[#1B6463]" />
             , yang berfungsi untuk
-            <input value={v("simpulan_fungsi")} onChange={(e)=>setAns("simpulan_fungsi", e.target.value)} placeholder="fungsi" className="mx-1 inline-block w-44 rounded-md border border-[#D7E7E2] bg-white px-2 py-1 text-sm outline-none focus:border-[#1B6463]" />
+            <input value={v("simpulan_fungsi")} onChange={(e) => setAns("simpulan_fungsi", e.target.value)} placeholder="fungsi" className="mx-1 inline-block w-44 rounded-md border border-[#D7E7E2] bg-white px-2 py-1 text-sm outline-none focus:border-[#1B6463]" />
             . Zat aditif sintetis yang kami temukan antara lain
-            <input value={v("simpulan_sintetis")} onChange={(e)=>setAns("simpulan_sintetis", e.target.value)} placeholder="zat sintetis" className="mx-1 inline-block w-52 rounded-md border border-[#D7E7E2] bg-white px-2 py-1 text-sm outline-none focus:border-[#1B6463]" />
+            <input value={v("simpulan_sintetis")} onChange={(e) => setAns("simpulan_sintetis", e.target.value)} placeholder="zat sintetis" className="mx-1 inline-block w-52 rounded-md border border-[#D7E7E2] bg-white px-2 py-1 text-sm outline-none focus:border-[#1B6463]" />
             , sedangkan yang alami antara lain
-            <input value={v("simpulan_alami")} onChange={(e)=>setAns("simpulan_alami", e.target.value)} placeholder="zat alami" className="mx-1 inline-block w-44 rounded-md border border-[#D7E7E2] bg-white px-2 py-1 text-sm outline-none focus:border-[#1B6463]" />
+            <input value={v("simpulan_alami")} onChange={(e) => setAns("simpulan_alami", e.target.value)} placeholder="zat alami" className="mx-1 inline-block w-44 rounded-md border border-[#D7E7E2] bg-white px-2 py-1 text-sm outline-none focus:border-[#1B6463]" />
             . Berdasarkan temuan ini, kami menyimpulkan bahwa
-            <input value={v("simpulan_kesimpulan")} onChange={(e)=>setAns("simpulan_kesimpulan", e.target.value)} placeholder="kesimpulan kelompok" className="mx-1 inline-block w-72 max-w-full rounded-md border border-[#D7E7E2] bg-white px-2 py-1 text-sm outline-none focus:border-[#1B6463]" />
+            <input value={v("simpulan_kesimpulan")} onChange={(e) => setAns("simpulan_kesimpulan", e.target.value)} placeholder="kesimpulan kelompok" className="mx-1 inline-block w-72 max-w-full rounded-md border border-[#D7E7E2] bg-white px-2 py-1 text-sm outline-none focus:border-[#1B6463]" />
             .&quot;
           </p>
         </div>
@@ -626,12 +880,11 @@ function Lkpd1Screen4({ answers, setAns }: { answers: Answers; setAns: (k: strin
 
       <div className="rounded-2xl border border-[#DCEAE6] bg-white p-5">
         <p className="text-sm font-semibold text-[#1F2937]">Rekomendasi &amp; Alternatif Jajanan Lebih Aman untuk Produk yang Kalian Selidiki</p>
-        <p className="mt-1 text-sm text-[#6B7280]">Berikan saran berbasis bukti untuk konsumen/teman sekolah.</p>
         <textarea
           value={v("rekomendasi_aman")}
-          onChange={(e)=>setAns("rekomendasi_aman", e.target.value)}
+          onChange={(e) => setAns("rekomendasi_aman", e.target.value)}
           rows={4}
-          placeholder="Contoh: Pilih produk dengan daftar bahan lebih pendek, batasi konsumsi harian, pilih alternatif alami..."
+          placeholder="Tuliskan alasan keamanan produk yang kalian teliti dan saran pengganti yang lebih sehat untuk teman sekelas..."
           className="mt-3 min-h-[100px] w-full resize-y rounded-lg border border-[#CBD5E1] bg-white px-3 py-2.5 text-sm text-[#1F2937] outline-none transition focus:border-[#1B6463] focus:ring-2 focus:ring-[#1B6463]/10"
         />
       </div>
@@ -639,21 +892,21 @@ function Lkpd1Screen4({ answers, setAns }: { answers: Answers; setAns: (k: strin
   );
 }
 
-function Screen4({content,answers,setAns}:any){
-  const c=content as any;
+function Screen4({ content, answers, setAns }: any) {
+  const c = content as any;
   if (c.tabel1Kolom) {
     return <div className="mt-5"><Lkpd1Screen4 answers={answers} setAns={setAns} /></div>;
   }
   return <div className="mt-5 space-y-5">
     <div className="rounded-xl bg-[#F7FAF9] border border-[#DCEAE6] p-4"><p className="text-sm text-[#4B5563]">Susun hasil karya kelompok berdasarkan temuan penyelidikan. Gunakan bukti/data, bukan opini saja.</p></div>
-    {c.kriteria ? <div><FieldLabel>Keputusan akhir & rencana aksi / skrip penolakan asertif 4 langkah (atau rencana poster edukasi)</FieldLabel><TextArea rows={6} value={answers.hasil_karya||""} onChange={v=>setAns("hasil_karya",v)} placeholder={"Tuliskan:\\n1. Keputusan akhir\\n2. Alasan berbasis bukti\\n3. Langkah aksi / skrip penolakan asertif\\n4. Komitmen pribadi"} /></div>
-    : <div><FieldLabel>Simpulan kelompok / laporan hasil karya</FieldLabel><TextArea rows={6} value={answers.hasil_karya||""} onChange={v=>setAns("hasil_karya",v)} placeholder="Tuliskan simpulan/laporan kelompok berdasarkan bukti..." /></div>}
-    <div><FieldLabel>Rujukan bukti/data yang dipakai (dari LKPD/tabel/uji/kartu info)</FieldLabel><TextArea value={answers.bukti_rujukan||""} onChange={v=>setAns("bukti_rujukan",v)} /></div>
+    {c.kriteria ? <div><FieldLabel>Keputusan akhir & rencana aksi / skrip penolakan asertif 4 langkah (atau rencana poster edukasi)</FieldLabel><TextArea rows={6} value={answers.hasil_karya || ""} onChange={v => setAns("hasil_karya", v)} placeholder={"Tuliskan:\\n1. Keputusan akhir\\n2. Alasan berbasis bukti\\n3. Langkah aksi / skrip penolakan asertif\\n4. Komitmen pribadi"} /></div>
+      : <div><FieldLabel>Simpulan kelompok / laporan hasil karya</FieldLabel><TextArea rows={6} value={answers.hasil_karya || ""} onChange={v => setAns("hasil_karya", v)} placeholder="Tuliskan simpulan/laporan kelompok berdasarkan bukti..." /></div>}
+    <div><FieldLabel>Rujukan bukti/data yang dipakai (dari LKPD/tabel/uji/kartu info)</FieldLabel><TextArea value={answers.bukti_rujukan || ""} onChange={v => setAns("bukti_rujukan", v)} /></div>
   </div>;
 }
 
-function Screen5({content,answers,setAns,reflection,setReflection,awayCount,awayTotalSec,idleCount}:any){
-  const c=content as any;
+function Screen5({ content, answers, setAns, reflection, setReflection, awayCount, awayTotalSec, idleCount }: any) {
+  const c = content as any;
   const isLkpd1 = !!c.tabel1Kolom;
   const awayMin = (awayTotalSec / 60).toFixed(1);
   return <div className="mt-5 space-y-5">
@@ -664,10 +917,10 @@ function Screen5({content,answers,setAns,reflection,setReflection,awayCount,away
     <div className="rounded-2xl border border-[#DCEAE6] bg-white p-5">
       <p className="text-sm font-semibold text-[#1F2937]">Dugaan Awalku (Dari Layar 1)</p>
       <div className="mt-3 space-y-3">
-        {(c.dugaanAwal||[]).map((q:string,i:number)=>(
+        {(c.dugaanAwal || []).map((q: string, i: number) => (
           <div key={i} className="rounded-xl border border-[#EFEAE2] bg-[#FCFBF8] p-3">
-            <p className="text-xs font-medium text-[#6B7280]">{i+1}. {q}</p>
-            <p className="mt-1 text-sm text-[#374151] whitespace-pre-wrap">{answers[`dugaan_${i}`]||"(belum diisi)"}</p>
+            <p className="text-xs font-medium text-[#6B7280]">{i + 1}. {q}</p>
+            <p className="mt-1 text-sm text-[#374151] whitespace-pre-wrap">{answers[`dugaan_${i}`] || "(belum diisi)"}</p>
           </div>
         ))}
       </div>
@@ -676,10 +929,10 @@ function Screen5({content,answers,setAns,reflection,setReflection,awayCount,away
     <div className="rounded-2xl border border-[#DCEAE6] bg-white p-5">
       <p className="text-sm font-semibold text-[#1F2937]">{isLkpd1 ? "Simpulan Akhir & Perubahan Pemahaman (Setelah Penyelidikan)" : "Refleksi Akhir"}</p>
       <div className="mt-3 space-y-4">
-        {(c.refleksi||["Apa yang berubah dari pemahamanmu?","Apa langkah nyata yang akan kamu lakukan?"]).map((q:string,i:number)=>(
+        {(c.refleksi || ["Apa yang berubah dari pemahamanmu?", "Apa langkah nyata yang akan kamu lakukan?"]).map((q: string, i: number) => (
           <div key={i}>
             <FieldLabel>{q}</FieldLabel>
-            <TextArea value={answers[`refleksi_${i}`]||""} onChange={v=>setAns(`refleksi_${i}`,v)} placeholder="Tulis jawabanmu..." />
+            <TextArea value={answers[`refleksi_${i}`] || ""} onChange={v => setAns(`refleksi_${i}`, v)} placeholder="Tulis jawabanmu..." />
           </div>
         ))}
       </div>
@@ -691,8 +944,8 @@ function Screen5({content,answers,setAns,reflection,setReflection,awayCount,away
         <div>
           <FieldLabel>Skor Fokusku Hari Ini (1 = Sangat Terdistraksi, 5 = Sangat Fokus)</FieldLabel>
           <div className="flex flex-wrap gap-2">
-            {[1,2,3,4,5].map(n=>(
-              <button key={n} type="button" onClick={()=>setReflection({...reflection,fokus:String(n)})} className={`min-w-[44px] rounded-lg border px-3 py-2 text-sm font-medium ${reflection.fokus===String(n)?"bg-[#1B6463] text-white border-[#1B6463]":"bg-white border-[#D7E7E2] text-[#374151] hover:bg-[#F7FAF9]"}`}>
+            {[1, 2, 3, 4, 5].map(n => (
+              <button key={n} type="button" onClick={() => setReflection({ ...reflection, fokus: String(n) })} className={`min-w-[44px] rounded-lg border px-3 py-2 text-sm font-medium ${reflection.fokus === String(n) ? "bg-[#1B6463] text-white border-[#1B6463]" : "bg-white border-[#D7E7E2] text-[#374151] hover:bg-[#F7FAF9]"}`}>
                 Skor {n}
               </button>
             ))}
@@ -700,7 +953,7 @@ function Screen5({content,answers,setAns,reflection,setReflection,awayCount,away
         </div>
         <div>
           <FieldLabel>Sumber Gangguan Utama</FieldLabel>
-          <select value={reflection.gangguan} onChange={e=>setReflection({...reflection,gangguan:e.target.value})} className="w-full rounded-xl border border-[#D7E7E2] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#1B6463]">
+          <select value={reflection.gangguan} onChange={e => setReflection({ ...reflection, gangguan: e.target.value })} className="w-full rounded-xl border border-[#D7E7E2] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#1B6463]">
             <option value="">Pilih...</option>
             <option>Notifikasi HP</option>
             <option>Teman</option>
@@ -714,7 +967,7 @@ function Screen5({content,answers,setAns,reflection,setReflection,awayCount,away
       </div>
       <div className="mt-4">
         <FieldLabel>Catatan refleksi fokus</FieldLabel>
-        <TextArea value={reflection.note} onChange={(v:string)=>setReflection({...reflection,note:v})} placeholder="Apa yang akan kamu perbaiki pada sesi berikutnya?" rows={2} />
+        <TextArea value={reflection.note} onChange={(v: string) => setReflection({ ...reflection, note: v })} placeholder="Apa yang akan kamu perbaiki pada sesi berikutnya?" rows={2} />
       </div>
     </div>
 

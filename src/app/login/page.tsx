@@ -11,10 +11,10 @@ export const metadata: Metadata = {
 }
 
 const LEARNING_STEPS = [
-  { number: "01", label: "Orientasi" },
-  { number: "02", label: "Investigasi" },
-  { number: "03", label: "Praktikum" },
-  { number: "04", label: "Refleksi" },
+  { number: "01", label: "Masalah" },
+  { number: "02", label: "Rencana" },
+  { number: "03", label: "Selidiki" },
+  { number: "04", label: "Sajikan" },
 ] as const
 
 function BrandLockup({ compact = false }: { compact?: boolean }) {
@@ -26,13 +26,21 @@ function BrandLockup({ compact = false }: { compact?: boolean }) {
           compact ? "h-9 w-9" : "h-10 w-10",
         ].join(" ")}
       >
-        <FlaskConical className={compact ? "h-[18px] w-[18px] text-white" : "h-5 w-5 text-white"} aria-hidden="true" />
+        {/* <FlaskConical className={compact ? "h-[18px] w-[18px] text-white" : "h-5 w-5 text-white"} aria-hidden="true" /> */}
+        {/* <Image
+          src="/logo.png"
+          alt="Logo SMP Islam Binakheir"
+          width={40}
+          height={40}
+          priority
+          className="h-10 w-10 rounded-xl object-contain"
+        /> */}
       </div>
       <div className="leading-none">
         <p className={["font-semibold tracking-[-0.01em] text-white", compact ? "text-[14px]" : "text-[15px]"].join(" ")}>
-          Calm Focus Lab
+          E-modul IPA
         </p>
-        <p className={["mt-1 font-normal text-white/75", compact ? "text-[11px]" : "text-xs"].join(" ")}>E-Modul PBL</p>
+        <p className={["mt-1 font-normal text-white/75", compact ? "text-[11px]" : "text-xs"].join(" ")}>Platform Pembelajaran Digital</p>
       </div>
     </div>
   )
@@ -115,7 +123,7 @@ export default function LoginPage() {
           </h1>
 
           <p className="login-fade-up mt-3 max-w-[38ch] text-sm leading-[1.6] text-white/80 xl:text-[15px]" style={{ animationDelay: "220ms" }}>
-            Ruang belajar berbasis masalah yang dirancang agar kamu bisa belajar dengan tenang dan tetap fokus.
+            Ruang belajar berbasis Distraction Aware yang dirancang agar kamu bisa belajar dengan tenang dan tetap fokus.
           </p>
 
           <div className="login-fade-up mt-4 xl:mt-6" style={{ animationDelay: "300ms" }}>
@@ -183,7 +191,7 @@ export default function LoginPage() {
             <div className="inline-flex items-center gap-1.5 rounded-full border border-[#E7E2D9] bg-white px-3 py-1 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#0F766E]" aria-hidden="true" />
               <span className="font-mono text-[10.5px] font-medium tracking-[0.12em] text-[#6B7280] uppercase">
-                E-MODUL PBL
+                Dikembangkan oleh <strong>Winda Ismi, S.Pd.</strong>
               </span>
             </div>
           </div>
@@ -209,7 +217,7 @@ export default function LoginPage() {
 
           {/* Footer */}
           <footer className="login-fade-up flex flex-col gap-1 text-[11px] text-[#6B7280] sm:flex-row sm:items-center sm:justify-between sm:gap-4" style={{ animationDelay: "380ms" }}>
-            <span>SMP Islam Binakheir School</span>
+            {/* <span>SMP Islam Binakheir School</span> */}
           </footer>
         </div>
       </section>

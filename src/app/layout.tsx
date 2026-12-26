@@ -29,9 +29,12 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SMP Islam Binakheir | EduGuru",
+  title: {
+    default: "E-Modul IPA",
+    template: "%s | E-Modul IPA",
+  },
   description:
-    "Platform pembelajaran IPA EduGuru untuk kelas IX SMP Islam Binakheir.",
+    "E-Modul PBL IPA Zat Aditif & Zat Adiktif untuk SMP Islam Binakheir.",
 };
 
 export const viewport: Viewport = {

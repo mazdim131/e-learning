@@ -12,6 +12,7 @@ export type StudentRow = {
   isActive: boolean;
   classId: string;
   className: string;
+  groupName: string;
 };
 
 type ActionResult<T = undefined> =
@@ -32,7 +33,7 @@ export async function listStudentsAction(): Promise<ActionResult<StudentRow[]>> 
     },
     select: {
       id: true, loginId: true, fullName: true, isActive: true,
-      classMemberships: { select: { classId: true, class: { select: { name: true } } }, take: 1 },
+      classMemberships: { select: { classId: true, groupName: true, class: { select: { name: true } } }, take: 1 },
     },
     orderBy: { createdAt: "desc" },
   });
@@ -46,6 +47,7 @@ export async function listStudentsAction(): Promise<ActionResult<StudentRow[]>> 
       isActive: s.isActive,
       classId: s.classMemberships[0]?.classId.toString() ?? "",
       className: s.classMemberships[0]?.class.name ?? "",
+      groupName: s.classMemberships[0]?.groupName ?? "",
     })),
   };
 }
@@ -60,11 +62,11 @@ async function resolveTeacherClass(classIdRaw: unknown, teacherId: bigint) {
   return { ok: true as const, data: cls };
 }
 
-async function setStudentClass(studentId: bigint, classId: bigint | null) {
+async function setStudentClass(studentId: bigint, classId: bigint | null, groupName?: string | null) {
   // simple single-class membership for MVP
   await prisma.classMember.deleteMany({ where: { studentId } });
   if (classId) {
-    await prisma.classMember.create({ data: { studentId, classId } });
+    await prisma.classMember.create({ data: { studentId, classId, groupName: groupName || null } });
   }
 }
 
@@ -72,11 +74,13 @@ export async function createStudentAction(input: {
   loginId: string;
   fullName: string;
   classId?: string;
+  groupName?: string;
 }): Promise<ActionResult<{ student: StudentRow; pin: string }>> {
   const teacher = await requireRole(["guru"]);
 
   const loginId = clean(input.loginId, 100);
   const fullName = clean(input.fullName, 150);
+  const groupName = clean(input.groupName ?? "", 100);
 
   if (!loginId || !fullName) {
     return { ok: false, error: "ID login dan nama murid wajib diisi." };
@@ -109,7 +113,7 @@ export async function createStudentAction(input: {
   });
 
   if (classRes.data) {
-    await setStudentClass(student.id, classRes.data.id);
+    await setStudentClass(student.id, classRes.data.id, groupName);
   }
 
   revalidatePath("/guru/kelas");
@@ -125,6 +129,7 @@ export async function createStudentAction(input: {
         isActive: student.isActive,
         classId: classRes.data?.id.toString() ?? "",
         className: classRes.data?.name ?? "",
+        groupName: classRes.data ? groupName : "",
       },
       pin,
     },
@@ -136,12 +141,14 @@ export async function updateStudentAction(input: {
   loginId: string;
   fullName: string;
   classId?: string;
+  groupName?: string;
 }): Promise<ActionResult<StudentRow>> {
   const teacher = await requireRole(["guru"]);
 
   const id = clean(input.id, 30);
   const loginId = clean(input.loginId, 100);
   const fullName = clean(input.fullName, 150);
+  const groupName = clean(input.groupName ?? "", 100);
 
   if (!id || !loginId || !fullName) {
     return { ok: false, error: "Data murid tidak lengkap." };
@@ -182,7 +189,7 @@ export async function updateStudentAction(input: {
     select: { id: true, loginId: true, fullName: true, isActive: true },
   });
 
-  await setStudentClass(studentId, classRes.data?.id ?? null);
+  await setStudentClass(studentId, classRes.data?.id ?? null, groupName);
 
   revalidatePath("/guru/kelas");
   revalidatePath("/guru/dashboard");
@@ -196,6 +203,7 @@ export async function updateStudentAction(input: {
       isActive: updated.isActive,
       classId: classRes.data?.id.toString() ?? "",
       className: classRes.data?.name ?? "",
+      groupName: classRes.data ? groupName : "",
     },
   };
 }

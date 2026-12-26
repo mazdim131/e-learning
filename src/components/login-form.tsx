@@ -74,10 +74,53 @@ export function LoginForm({ className }: { className?: string }) {
         data.user.role === "guru"
           ? "/guru/dashboard"
           : data.user.role === "murid"
-            ? "/murid/dashboard"
+            ? "/murid/lkpd/lkpd-1"
             : "/peneliti/dashboard"
 
+      // Pemicu fullscreen pada gesture submit login murid (best-effort; browser bisa menolak).
+      if (data.user.role === "murid" && typeof document !== "undefined" && !document.fullscreenElement) {
+        try {
+          await document.documentElement.requestFullscreen()
+        } catch {
+          // Diabaikan: murid bisa aktifkan fullscreen lewat tombol "Yuk Kita Mulai" / banner.
+        }
+      }
+
       setStatus("Berhasil masuk. Mengalihkan...")
+      router.replace(destination)
+      router.refresh()
+    } catch {
+      setErrors({ form: "Tidak dapat terhubung ke server. Coba lagi." })
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const onDemoLogin = async (role: "murid" | "guru") => {
+    if (loading) return
+    setStatus(null)
+    setErrors({})
+    setLoading(true)
+    try {
+      const res = await fetch("/api/auth/demo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role }),
+      })
+      const data = (await res.json().catch(() => null)) as
+        | { user?: { role?: "guru" | "murid" } }
+        | null
+
+      if (!res.ok || !data?.user?.role) {
+        setErrors({ form: "Gagal masuk mode uji coba. Coba lagi." })
+        return
+      }
+
+      const destination = data.user.role === "guru" ? "/guru/dashboard" : "/murid/lkpd/lkpd-1"
+      if (data.user.role === "murid" && typeof document !== "undefined" && !document.fullscreenElement) {
+        try { await document.documentElement.requestFullscreen() } catch { /* ignored */ }
+      }
+      setStatus(role === "murid" ? "Masuk sebagai murid uji coba..." : "Masuk sebagai guru contoh...")
       router.replace(destination)
       router.refresh()
     } catch {
@@ -239,7 +282,15 @@ export function LoginForm({ className }: { className?: string }) {
       <div className="login-fade-up mt-6 flex items-start gap-2.5 border-t border-[#E7E2D9] pt-5" style={{ animationDelay: "320ms" }}>
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" aria-hidden="true" />
         <p className="text-[11px] leading-relaxed text-[#6B7280]">
-          ID dan PIN digunakan untuk memverifikasi akunmu di sistem sekolah.
+          Mau mencoba dulu? Masuk sebagai{" "}
+          <button type="button" onClick={() => void onDemoLogin("murid")} disabled={loading} className="font-bold underline-offset-2 hover:underline disabled:opacity-60">
+            murid contoh
+          </button>{" "}
+          atau{" "}
+          <button type="button" onClick={() => void onDemoLogin("guru")} disabled={loading} className="font-bold underline-offset-2 hover:underline disabled:opacity-60">
+            guru contoh
+          </button>
+          . Data contoh tidak dikirim ke Database.
         </p>
       </div>
     </div>

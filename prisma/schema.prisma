@@ -105,6 +105,7 @@ model ClassMember {
   id        BigInt   @id @default(autoincrement())
   classId   BigInt   @map("class_id")
   studentId BigInt   @map("student_id")
+  groupName String?  @map("group_name") @db.VarChar(100)
   joinedAt  DateTime @default(now()) @map("joined_at") @db.Timestamptz(6)
 
   class   Class @relation(fields: [classId], references: [id], onDelete: Cascade)
@@ -238,4 +239,93 @@ model AssessmentAttempt {
   @@unique([assessmentId, studentId, attemptNo])
   @@index([studentId])
   @@map("assessment_attempts")
+}
+
+model GroupProduct {
+  id           BigInt   @id @default(autoincrement())
+  groupId      String   @map("group_id") @db.VarChar(200)
+  position     Int
+  brand        String   @default("") @db.VarChar(80)
+  composition  String   @default("")
+  additivesRaw String   @default("") @map("additives_raw") @db.VarChar(500)
+  updatedBy    String?  @map("updated_by") @db.VarChar(150)
+  version      Int      @default(1)
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([groupId, position])
+  @@index([groupId])
+  @@map("group_products")
+}
+
+model GroupAdditive {
+  id              BigInt   @id @default(autoincrement())
+  groupId         String   @map("group_id") @db.VarChar(200)
+  productPosition Int      @map("product_position")
+  name            String   @default("") @db.VarChar(100)
+  insCode         String   @default("") @map("ins_code") @db.VarChar(20)
+  category        String?  @db.VarChar(40)
+  functionText    String   @default("") @map("function_text") @db.VarChar(200)
+  origin          String?  @db.VarChar(20)
+  source          String   @default("manual") @db.VarChar(10)
+  version         Int      @default(1)
+  updatedBy       String?  @map("updated_by") @db.VarChar(150)
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([groupId])
+  @@index([groupId, productPosition])
+  @@map("group_additives")
+}
+
+model GroupSettings {
+  id           BigInt   @id @default(autoincrement())
+  groupId      String   @unique @map("group_id") @db.VarChar(200)
+  fillerUserId BigInt?  @map("filler_user_id")
+  updatedBy    String?  @map("updated_by") @db.VarChar(150)
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("group_settings")
+}
+
+model GroupRole {
+  id           BigInt   @id @default(autoincrement())
+  groupId      String   @map("group_id") @db.VarChar(200)
+  position     Int
+  roleLabel    String   @map("role_label") @db.VarChar(120)
+  memberUserId BigInt?  @map("member_user_id")
+  isDefault    Boolean  @default(false) @map("is_default")
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([groupId, position])
+  @@index([groupId])
+  @@map("group_roles")
+}
+
+model GroupWork {
+  id               BigInt    @id @default(autoincrement())
+  groupId          String    @map("group_id") @db.VarChar(200)
+  screenKey        String    @map("screen_key") @db.VarChar(50)
+  draft            Json?
+  draftVersion     Int       @default(1) @map("draft_version")
+  published        Json?
+  publishedVersion Int       @default(0) @map("published_version")
+  publishedAt      DateTime? @map("published_at") @db.Timestamptz(6)
+  publishedBy      String?   @map("published_by") @db.VarChar(150)
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([groupId, screenKey])
+  @@index([groupId])
+  @@map("group_work")
+}
+
+model GroupWorkHistory {
+  id          BigInt   @id @default(autoincrement())
+  groupId     String   @map("group_id") @db.VarChar(200)
+  screenKey   String   @map("screen_key") @db.VarChar(50)
+  version     Int
+  snapshot    Json
+  publishedBy String?  @map("published_by") @db.VarChar(150)
+  publishedAt DateTime @default(now()) @map("published_at") @db.Timestamptz(6)
+
+  @@index([groupId, screenKey])
+  @@map("group_work_history")
 }

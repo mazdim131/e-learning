@@ -40,6 +40,26 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
   const session = await getSession();
   if (!session) return null;
 
+  // Demo sessions (no DB account / no DB writes)
+  if (session.sub === "demo-murid" && session.role === "murid") {
+    return {
+      id: BigInt(0),
+      fullName: session.name || "uji coba",
+      loginId: session.loginId || "DEMO-MURID",
+      role: "murid",
+      schoolId: null,
+    };
+  }
+  if (session.sub === "demo-guru" && session.role === "guru") {
+    return {
+      id: BigInt(-1),
+      fullName: session.name || "Guru Contoh",
+      loginId: session.loginId || "DEMO-GURU",
+      role: "guru",
+      schoolId: null,
+    };
+  }
+
   let id: bigint;
   try {
     id = BigInt(session.sub);
@@ -83,7 +103,7 @@ export async function requireRole(roles: SessionRole[]): Promise<CurrentUser> {
       user.role === "guru"
         ? "/guru/dashboard"
         : user.role === "murid"
-          ? "/murid/dashboard"
+          ? "/murid/lkpd/lkpd-1"
           : "/peneliti/dashboard";
     redirect(target);
   }

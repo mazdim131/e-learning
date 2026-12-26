@@ -1,8 +1,9 @@
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth/server";
-import { getLkpdById, LKPD_LIST } from "@/lib/content/lkpd";
+import { getLkpdById } from "@/lib/content/lkpd";
 import LkpdPlayer from "./lkpd-player";
 import { getSessionControlsAction } from "@/app/guru/kelas/session-actions";
+import { prisma } from "@/lib/db";
 import Link from "next/link";
 
 export const instant = false;
@@ -13,7 +14,15 @@ export default async function MuridLkpdPage({ params }: { params: Promise<{ id: 
   const lkpd = getLkpdById(id);
   if (!lkpd) notFound();
 
-  const controls = await getSessionControlsAction().catch(() => []);
+  const [controls, membership] = await Promise.all([
+    getSessionControlsAction().catch(() => [] as { id: string; isOpen: boolean }[]),
+    prisma.classMember.findFirst({
+      where: { studentId: user.id },
+      select: { groupName: true, classId: true, class: { select: { name: true } } },
+      orderBy: { joinedAt: "desc" },
+    }),
+  ]);
+
   const isOpen = controls.find((c) => c.id === id)?.isOpen ?? true;
   if (!isOpen) {
     return (
@@ -27,9 +36,16 @@ export default async function MuridLkpdPage({ params }: { params: Promise<{ id: 
     );
   }
 
+  const kelas = membership?.class.name ?? "";
+  const kelompok = membership?.groupName ?? "";
+  const classId = membership?.classId?.toString() ?? "";
+
   return (
     <LkpdPlayer
       user={{ id: user.id.toString(), name: user.fullName }}
+      kelas={kelas}
+      kelompok={kelompok}
+      classId={classId}
       lkpdId={id}
       meta={lkpd.meta}
     />
