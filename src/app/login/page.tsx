@@ -20,22 +20,6 @@ const LEARNING_STEPS = [
 function BrandLockup({ compact = false }: { compact?: boolean }) {
   return (
     <div className="flex items-center gap-3">
-      <div
-        className={[
-          "flex items-center justify-center rounded-xl border border-white/20 bg-white/10",
-          compact ? "h-9 w-9" : "h-10 w-10",
-        ].join(" ")}
-      >
-        {/* <FlaskConical className={compact ? "h-[18px] w-[18px] text-white" : "h-5 w-5 text-white"} aria-hidden="true" /> */}
-        {/* <Image
-          src="/logo.png"
-          alt="Logo SMP Islam Binakheir"
-          width={40}
-          height={40}
-          priority
-          className="h-10 w-10 rounded-xl object-contain"
-        /> */}
-      </div>
       <div className="leading-none">
         <p className={["font-semibold tracking-[-0.01em] text-white", compact ? "text-[14px]" : "text-[15px]"].join(" ")}>
           E-modul IPA
@@ -107,7 +91,13 @@ export default function LoginPage() {
         </div>
 
         <div className="relative z-10 login-fade-up" style={{ animationDelay: "40ms" }}>
-          <BrandLockup />
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3">
+              <img src="/Logo-Smp.png" alt="Logo SMP" className="h-10 w-10 object-contain" />
+              <img src="/Logo-Universitas-Siliwangi.png" alt="Logo Universitas Siliwangi" className="h-10 w-10 object-contain" />
+            </div>
+            <BrandLockup />
+          </div>
         </div>
 
         <div className="relative z-10 my-4 min-h-0 max-w-xl xl:my-6">

@@ -18,7 +18,6 @@ import {
 import { useRole } from "@/components/auth/role-context"
 import { ROLE_LABELS, type UserRole } from "@/lib/rbac"
 import { cn } from "@/lib/utils"
-import Image from "next/image"
 
 type NavItem = {
   label: string
@@ -84,16 +83,8 @@ export function GuruSidebar() {
     <aside className="hidden h-screen w-64 shrink-0 flex-col border-r border-[#E7E2D9] bg-[#FFFFFF] lg:sticky lg:top-0 lg:flex">
       <div className="border-b border-[#E7E2D9] p-5">
         <Link href="/guru/dashboard" className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[white] border text-white">
-            {/* <FlaskConical className="size-5" aria-hidden="true" /> */}
-            <Image
-              src="/logo.png"
-              alt="Logo SMP Islam Binakheir"
-              width={40}
-              height={40}
-              priority
-              className="h-10 w-10 rounded-xl object-contain"
-            />
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0F766E] text-white">
+            <FlaskConical className="size-5" aria-hidden="true" />
           </div>
           <div className="min-w-0">
             <p className="truncate text-[15px] font-bold leading-tight text-[#1F2937]">
