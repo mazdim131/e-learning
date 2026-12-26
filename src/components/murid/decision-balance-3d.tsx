@@ -3,211 +3,256 @@
 import * as React from "react";
 import { RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
 import * as THREE from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
-type Vec3 = { x: number; y: number; z: number };
-type PanAnchors = { top: Vec3; bottoms: Vec3[] };
-
-function computeScaleAnchors(panTopY: number, panRadius: number, topY: number): PanAnchors {
-  return {
-    top: { x: 0, y: topY, z: 0 },
-    bottoms: [
-      { x: -panRadius, y: panTopY, z: 0 },
-      { x: panRadius, y: panTopY, z: 0 },
-      { x: 0, y: panTopY, z: -panRadius * 0.78 },
-    ],
-  };
-}
-
-function updateCylinderBetween(mesh: THREE.Mesh, start: Vec3, end: Vec3) {
-  const dx = end.x - start.x;
-  const dy = end.y - start.y;
-  const dz = end.z - start.z;
-  const len = Math.sqrt(dx * dx + dy * dy + dz * dz) || 0.0001;
-  mesh.position.set((start.x + end.x) / 2, (start.y + end.y) / 2, (start.z + end.z) / 2);
-  mesh.scale.set(1, len, 1);
-  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx / len, dy / len, dz / len));
-}
+const DEFAULT_CAM_POS = new THREE.Vector3(0.4, 0.95, 4.95);
+const DEFAULT_DIST = DEFAULT_CAM_POS.length();
 
 export function DecisionBalance3D() {
   const mountRef = React.useRef<HTMLDivElement | null>(null);
+  const controlsRef = React.useRef<OrbitControls | null>(null);
+  const cameraRef = React.useRef<THREE.PerspectiveCamera | null>(null);
   const frameRef = React.useRef<number>(0);
-  const dragRef = React.useRef<{ down: boolean; x: number; y: number } | null>(null);
-  const targetRot = React.useRef({ x: -0.18, y: 0.6 });
-  const targetZoom = React.useRef(7.6);
-  const [zoomPct, setZoomPct] = React.useState(100);
-  const [debugAnchors, setDebugAnchors] = React.useState(false);
-  const debugRef = React.useRef(false);
-  const tiltRef = React.useRef(0.28);
-  const targetTilt = React.useRef(0.28);
 
-  function applyZoom(next: number) {
-    targetZoom.current = Math.max(5.4, Math.min(10, next));
-    setZoomPct(Math.round((7.6 / targetZoom.current) * 100));
+  const [zoomPct, setZoomPct] = React.useState(100);
+
+  function updateZoomPct(camera: THREE.PerspectiveCamera, controls: OrbitControls) {
+    const dist = camera.position.distanceTo(controls.target);
+    setZoomPct(Math.round((DEFAULT_DIST / Math.max(dist, 0.1)) * 100));
   }
+
+  function applyZoomFactor(factor: number) {
+    const camera = cameraRef.current;
+    const controls = controlsRef.current;
+    if (!camera || !controls) return;
+    const dir = camera.position.clone().sub(controls.target);
+    const nextLen = Math.max(2.6, Math.min(7.5, dir.length() * factor));
+    dir.normalize().multiplyScalar(nextLen);
+    camera.position.copy(controls.target).add(dir);
+    controls.update();
+    updateZoomPct(camera, controls);
+  }
+
   function resetView() {
-    targetRot.current = { x: -0.18, y: 0.6 };
-    targetZoom.current = 7.6;
+    const camera = cameraRef.current;
+    const controls = controlsRef.current;
+    if (!camera || !controls) return;
+    controls.reset();
+    camera.position.copy(DEFAULT_CAM_POS);
+    controls.autoRotate = true;
+    controls.update();
     setZoomPct(100);
   }
-  React.useEffect(() => { debugRef.current = debugAnchors; }, [debugAnchors]);
 
   React.useEffect(() => {
     const mount = mountRef.current;
     if (!mount) return;
-    const h = 460; const w = mount.clientWidth;
+
+    const w = mount.clientWidth || 360;
+    const h = 380;
+
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color("#F4FAFA");
-    const camera = new THREE.PerspectiveCamera(38, w / h, 0.1, 100);
-    camera.position.set(0, 0.2, targetZoom.current);
+    const camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 100);
+    camera.position.copy(DEFAULT_CAM_POS);
+    cameraRef.current = camera;
+
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(w, h);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
-    mount.innerHTML = ""; mount.appendChild(renderer.domElement);
+    renderer.toneMappingExposure = 1.15;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    mount.innerHTML = "";
+    mount.appendChild(renderer.domElement);
 
-    scene.add(new THREE.AmbientLight(0xffffff, 0.95));
-    const key = new THREE.DirectionalLight(0xffffff, 1.2); key.position.set(4, 6, 5); scene.add(key);
-    const fill = new THREE.DirectionalLight(0xdff4ff, 0.65); fill.position.set(-5, 2, 4); scene.add(fill);
-    const rim = new THREE.DirectionalLight(0xffffff, 0.55); rim.position.set(-3, 3, -5); scene.add(rim);
-
-    const group = new THREE.Group();
-    group.position.y = 0.1;
-    group.rotation.x = targetRot.current.x; group.rotation.y = targetRot.current.y; scene.add(group);
-
-    const baseMat = new THREE.MeshPhysicalMaterial({ color: 0xd7bf8a, roughness: 0.35, metalness: 0.25, clearcoat: 0.4 });
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.45, 0.24, 80), baseMat); base.position.y = -1.95; group.add(base);
-    const base2 = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.5, 0.32, 48), new THREE.MeshPhysicalMaterial({ color: 0xc8aa6a, roughness: 0.35, metalness: 0.3 })); base2.position.y = -1.7; group.add(base2);
-
-    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 2.8, 48), new THREE.MeshPhysicalMaterial({ color: 0x9aa7b5, roughness: 0.25, metalness: 0.7, clearcoat: 0.5 }));
-    pillar.position.y = -0.2; group.add(pillar);
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.18, 32, 32), new THREE.MeshPhysicalMaterial({ color: 0xb7c3cf, roughness: 0.2, metalness: 0.75, clearcoat: 0.6 }));
-    cap.position.y = 1.22; group.add(cap);
-
-    const beamGroup = new THREE.Group(); beamGroup.position.y = 1.15; group.add(beamGroup);
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.14, 0.18), new THREE.MeshPhysicalMaterial({ color: 0xb8c5d2, roughness: 0.22, metalness: 0.75, clearcoat: 0.5 }));
-    beamGroup.add(beam);
-    const pivot = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.28, 32), new THREE.MeshPhysicalMaterial({ color: 0xd4a853, roughness: 0.25, metalness: 0.7 }));
-    pivot.rotation.x = Math.PI / 2; beamGroup.add(pivot);
-
-    type PanAssembly = { panGroup: THREE.Group; anchors: PanAnchors; ropes: THREE.Mesh[]; debugDots: THREE.Mesh[] };
-    const panAssemblies: PanAssembly[] = [];
-
-    function makePan(side: 1 | -1, label: string, color: number): PanAssembly {
-      const panGroup = new THREE.Group();
-      panGroup.position.set(side * 1.45, 0, 0);
-      beamGroup.add(panGroup);
-
-      const panTopY = -1.02;
-      const panRadius = 0.4;
-      const anchors = computeScaleAnchors(panTopY, panRadius, -0.07);
-
-      const stringMat = new THREE.MeshStandardMaterial({ color: 0x9aa7b5, roughness: 0.35, metalness: 0.45 });
-      const hook = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1, 12), stringMat);
-      panGroup.add(hook);
-      const joint = new THREE.Mesh(new THREE.SphereGeometry(0.032, 12, 12), stringMat);
-      panGroup.add(joint);
-
-      const ropes = anchors.bottoms.map(() => {
-        const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 1, 12), stringMat);
-        panGroup.add(rope);
-        return rope;
-      });
-
-      const dotMat = new THREE.MeshBasicMaterial({ color: 0xff2d55 });
-      const debugDots = [anchors.top, ...anchors.bottoms].map(() => {
-        const dot = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 12), dotMat.clone());
-        dot.visible = false;
-        panGroup.add(dot);
-        return dot;
-      });
-
-      const pan = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.45, 0.16, 64, 1, false), new THREE.MeshPhysicalMaterial({ color, roughness: 0.35, metalness: 0.35, clearcoat: 0.3 }));
-      pan.position.y = -1.1; panGroup.add(pan);
-      const panInner = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.42, 0.05, 64), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.2 }));
-      panInner.position.y = -1.05; panGroup.add(panInner);
-
-      const lc = document.createElement("canvas"); lc.width = 512; lc.height = 256;
-      const ctx = lc.getContext("2d")!;
-      ctx.clearRect(0,0,512,256);
-      ctx.fillStyle = "rgba(255,255,255,0.88)"; roundRect(ctx, 60, 70, 392, 120, 24); ctx.fill();
-      ctx.strokeStyle = side === -1 ? "#E7B0A8" : "#A9D8BE"; ctx.lineWidth = 6; roundRect(ctx, 60, 70, 392, 120, 24); ctx.stroke();
-      ctx.fillStyle = side === -1 ? "#B14B3C" : "#1F7A55"; ctx.font = "bold 54px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(label, 256, 130);
-      const tex = new THREE.CanvasTexture(lc); tex.colorSpace = THREE.SRGBColorSpace;
-      const labelMesh = new THREE.Mesh(new THREE.CircleGeometry(0.42, 48), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
-      labelMesh.rotation.x = -Math.PI / 2; labelMesh.position.y = -1.02; panGroup.add(labelMesh);
-
-      updateCylinderBetween(hook, anchors.top, { x: 0, y: anchors.top.y - 0.1, z: 0 });
-      joint.position.set(0, anchors.top.y - 0.1, 0);
-      anchors.bottoms.forEach((b, i) => updateCylinderBetween(ropes[i], { x: 0, y: anchors.top.y - 0.1, z: 0 }, b));
-      debugDots[0].position.set(anchors.top.x, anchors.top.y, anchors.top.z);
-      anchors.bottoms.forEach((b, i) => debugDots[i + 1].position.set(b.x, b.y, b.z));
-
-      const assembly: PanAssembly = { panGroup, anchors, ropes, debugDots };
-      panAssemblies.push(assembly);
-      return assembly;
-    }
-
-    const left = makePan(-1, "RISIKO", 0xf3d6d2);
-    const right = makePan(1, "MANFAAT", 0xd8efe3);
-
-    const weightMatRisk = new THREE.MeshPhysicalMaterial({ color: 0xd9776a, roughness: 0.45, metalness: 0.2, clearcoat: 0.2 });
-    const weightMatBenefit = new THREE.MeshPhysicalMaterial({ color: 0x4f9f76, roughness: 0.45, metalness: 0.2, clearcoat: 0.2 });
-    const metalMat = new THREE.MeshPhysicalMaterial({ color: 0x94a3b8, roughness: 0.25, metalness: 0.7, clearcoat: 0.4 });
-
-    const r1 = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.14, 32), weightMatRisk);
-    r1.position.set(0, -0.95, 0.02); left.panGroup.add(r1);
-    const r1top = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 16), metalMat);
-    r1top.position.set(0, -0.86, 0.02); left.panGroup.add(r1top);
-
-    const b1 = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.18, 32), weightMatBenefit);
-    b1.position.set(-0.13, -0.93, 0.08); right.panGroup.add(b1);
-    const b1top = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 16), metalMat);
-    b1top.position.set(-0.13, -0.82, 0.08); right.panGroup.add(b1top);
-    const b2 = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.16, 32), weightMatBenefit);
-    b2.position.set(0.13, -0.94, -0.06); right.panGroup.add(b2);
-    const b2top = new THREE.Mesh(new THREE.SphereGeometry(0.045, 16, 16), metalMat);
-    b2top.position.set(0.13, -0.84, -0.06); right.panGroup.add(b2top);
-    const b3 = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.14, 32), weightMatBenefit);
-    b3.position.set(0.0, -0.79, 0.0); right.panGroup.add(b3);
-    const b3top = new THREE.Mesh(new THREE.SphereGeometry(0.04, 16, 16), metalMat);
-    b3top.position.set(0.0, -0.7, 0.0); right.panGroup.add(b3top);
-
-    const marker = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.5, 0.04), new THREE.MeshStandardMaterial({ color: 0xd4a853, roughness: 0.3, metalness: 0.6 }));
-    marker.position.set(0, 0.85, 0.12); group.add(marker);
-    const shadow = new THREE.Mesh(new THREE.CircleGeometry(1.8, 64), new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.08 }));
-    shadow.rotation.x = -Math.PI / 2; shadow.position.y = -2.1; scene.add(shadow);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 1.25;
+    controls.minDistance = 2.6;
+    controls.maxDistance = 7.5;
+    controls.target.set(0, -0.05, 0);
+    controls.update();
+    controlsRef.current = controls;
 
     const el = renderer.domElement;
-    el.style.touchAction = "none"; el.style.cursor = "grab";
-    const onDown = (e: PointerEvent) => { dragRef.current = { down: true, x: e.clientX, y: e.clientY }; el.setPointerCapture(e.pointerId); el.style.cursor = "grabbing"; };
-    const onMove = (e: PointerEvent) => { const d = dragRef.current; if (!d?.down) return; const dx = e.clientX - d.x; const dy = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY; targetRot.current.y += dx * 0.008; targetRot.current.x = Math.max(-1.0, Math.min(0.7, targetRot.current.x + dy * 0.006)); };
-    const onUp = () => { if (dragRef.current) dragRef.current.down = false; el.style.cursor = "grab"; };
-    const onWheel = (e: WheelEvent) => { e.preventDefault(); targetZoom.current = Math.max(5.4, Math.min(10, targetZoom.current + (e.deltaY > 0 ? 0.28 : -0.28))); setZoomPct(Math.round((7.6 / targetZoom.current) * 100)); };
-    el.addEventListener("pointerdown", onDown); el.addEventListener("pointermove", onMove); el.addEventListener("pointerup", onUp); el.addEventListener("pointerleave", onUp); el.addEventListener("wheel", onWheel, { passive: false });
-    const onResize = () => { if (!mount) return; const nw = mount.clientWidth; camera.aspect = nw / h; camera.updateProjectionMatrix(); renderer.setSize(nw, h); };
+    el.style.cursor = "grab";
+    const onDown = () => {
+      controls.autoRotate = false;
+      el.style.cursor = "grabbing";
+    };
+    const onUp = () => {
+      el.style.cursor = "grab";
+    };
+    const onChange = () => updateZoomPct(camera, controls);
+    el.addEventListener("pointerdown", onDown);
+    el.addEventListener("pointerup", onUp);
+    el.addEventListener("pointerleave", onUp);
+    controls.addEventListener("change", onChange);
+
+    // Studio lighting
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 0.9));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.25);
+    keyLight.position.set(3.5, 6, 4.5);
+    keyLight.castShadow = true;
+    scene.add(keyLight);
+    const fillLight = new THREE.DirectionalLight(0xe0f2fe, 0.65);
+    fillLight.position.set(-4, 2.5, 3);
+    scene.add(fillLight);
+    const rimLight = new THREE.DirectionalLight(0x99f6e4, 0.75);
+    rimLight.position.set(0, 3, -5);
+    scene.add(rimLight);
+
+    // Soft shadow floor
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(10, 10),
+      new THREE.ShadowMaterial({ opacity: 0.12 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -1.06;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const group = new THREE.Group();
+    scene.add(group);
+
+    // Teal sculpted pedestal
+    const pedPts = [
+      new THREE.Vector2(0.0, -1.04),
+      new THREE.Vector2(0.66, -1.04),
+      new THREE.Vector2(0.6, -0.92),
+      new THREE.Vector2(0.24, -0.8),
+      new THREE.Vector2(0.11, -0.55),
+      new THREE.Vector2(0.085, 0.65),
+      new THREE.Vector2(0.17, 0.74),
+      new THREE.Vector2(0.0, 0.9),
+    ];
+    const ped = new THREE.Mesh(
+      new THREE.LatheGeometry(pedPts, 48),
+      new THREE.MeshPhysicalMaterial({
+        color: 0x0f766e,
+        metalness: 0.45,
+        roughness: 0.22,
+        clearcoat: 0.8,
+      })
+    );
+    ped.castShadow = true;
+    group.add(ped);
+
+    // Gold base ring
+    const baseRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.61, 0.025, 16, 48),
+      new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.85, roughness: 0.2 })
+    );
+    baseRing.rotation.x = Math.PI / 2;
+    baseRing.position.y = -0.92;
+    group.add(baseRing);
+
+    // Pivot Group (tilted left: Bukti Ilmiah, Kesehatan, & Adab is heavier)
+    const tilt = 0.14;
+    const scalePivot = new THREE.Group();
+    scalePivot.position.y = 0.72;
+    scalePivot.rotation.z = tilt;
+    group.add(scalePivot);
+
+    const brassMat = new THREE.MeshStandardMaterial({
+      color: 0xd97706,
+      metalness: 0.82,
+      roughness: 0.18,
+    });
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 2.15, 24), brassMat);
+    beam.rotation.z = Math.PI / 2;
+    beam.castShadow = true;
+    scalePivot.add(beam);
+
+    // Center hub & pointer needle
+    const hub = new THREE.Mesh(new THREE.SphereGeometry(0.095, 24, 24), brassMat);
+    scalePivot.add(hub);
+    const needle = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.34, 16), brassMat);
+    needle.position.y = -0.22;
+    needle.rotation.z = Math.PI;
+    scalePivot.add(needle);
+
+    // Two hanging pans + 3 gold cords + weights
+    [-1.02, 1.02].forEach((xPos, idx) => {
+      const tipKnob = new THREE.Mesh(new THREE.SphereGeometry(0.065, 20, 20), brassMat);
+      tipKnob.position.set(xPos, 0, 0);
+      scalePivot.add(tipKnob);
+
+      const hanger = new THREE.Group();
+      hanger.position.set(xPos, 0, 0);
+      hanger.rotation.z = -tilt; // keep pan horizontal against gravity
+      scalePivot.add(hanger);
+
+      const panDrop = -0.78;
+      const pan = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.42, 0.28, 0.09, 36),
+        new THREE.MeshPhysicalMaterial({
+          color: idx === 0 ? 0x0f766e : 0xdc2626,
+          metalness: 0.35,
+          roughness: 0.25,
+          clearcoat: 0.7,
+        })
+      );
+      pan.position.y = panDrop;
+      pan.castShadow = true;
+      hanger.add(pan);
+
+      // 3 gold hanging cords
+      [0, (Math.PI * 2) / 3, (Math.PI * 4) / 3].forEach((ang) => {
+        const rx = Math.cos(ang) * 0.36;
+        const rz = Math.sin(ang) * 0.36;
+        const start = new THREE.Vector3(0, 0, 0);
+        const end = new THREE.Vector3(rx, panDrop + 0.03, rz);
+        const dist = start.distanceTo(end);
+        const cord = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.012, 0.012, dist, 8),
+          new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.7, roughness: 0.25 })
+        );
+        cord.position.copy(start).add(end).multiplyScalar(0.5);
+        cord.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), end.clone().sub(start).normalize());
+        hanger.add(cord);
+      });
+
+      if (idx === 0) {
+        // Left (heavier): 3 stacked blocks — Bukti Ilmiah, Kesehatan, & Adab
+        [0x14b8a6, 0x0d9488, 0x0f766e].forEach((bCol, bIdx) => {
+          const blk = new THREE.Mesh(
+            new THREE.BoxGeometry(0.28 - bIdx * 0.04, 0.13, 0.28 - bIdx * 0.04),
+            new THREE.MeshPhysicalMaterial({ color: bCol, roughness: 0.25, clearcoat: 0.6 })
+          );
+          blk.position.y = panDrop + 0.11 + bIdx * 0.13;
+          blk.rotation.y = bIdx * 0.25;
+          blk.castShadow = true;
+          hanger.add(blk);
+        });
+      } else {
+        // Right (lighter): 1 small block — Tekanan Teman
+        const lightBlk = new THREE.Mesh(
+          new THREE.BoxGeometry(0.18, 0.12, 0.18),
+          new THREE.MeshPhysicalMaterial({ color: 0xf87171, roughness: 0.35 })
+        );
+        lightBlk.position.y = panDrop + 0.1;
+        lightBlk.castShadow = true;
+        hanger.add(lightBlk);
+      }
+    });
+
+    const onResize = () => {
+      if (!mount) return;
+      const nw = mount.clientWidth || 360;
+      camera.aspect = nw / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(nw, h);
+    };
     window.addEventListener("resize", onResize);
 
     const animate = () => {
       frameRef.current = requestAnimationFrame(animate);
-      group.rotation.y += (targetRot.current.y - group.rotation.y) * 0.12;
-      group.rotation.x += (targetRot.current.x - group.rotation.x) * 0.12;
-      camera.position.z += (targetZoom.current - camera.position.z) * 0.1;
-      tiltRef.current += (targetTilt.current - tiltRef.current) * 0.08;
-      beamGroup.rotation.z = tiltRef.current;
-      left.panGroup.rotation.z = -tiltRef.current;
-      right.panGroup.rotation.z = -tiltRef.current;
-
-      for (const p of panAssemblies) {
-        const jointY = p.anchors.top.y - 0.1;
-        const topJoint: Vec3 = { x: 0, y: jointY, z: 0 };
-        p.ropes.forEach((rope, i) => updateCylinderBetween(rope, topJoint, p.anchors.bottoms[i]));
-        const show = debugRef.current;
-        p.debugDots.forEach((d) => { d.visible = show; });
-      }
-
+      controls.update();
       renderer.render(scene, camera);
     };
     animate();
@@ -215,53 +260,80 @@ export function DecisionBalance3D() {
     return () => {
       cancelAnimationFrame(frameRef.current);
       window.removeEventListener("resize", onResize);
-      el.removeEventListener("pointerdown", onDown); el.removeEventListener("pointermove", onMove); el.removeEventListener("pointerup", onUp); el.removeEventListener("pointerleave", onUp); el.removeEventListener("wheel", onWheel);
+      el.removeEventListener("pointerdown", onDown);
+      el.removeEventListener("pointerup", onUp);
+      el.removeEventListener("pointerleave", onUp);
+      controls.removeEventListener("change", onChange);
+      controls.dispose();
       renderer.dispose();
-      scene.traverse((obj) => { const mesh = obj as THREE.Mesh; if (mesh.geometry) mesh.geometry.dispose(); const mat = mesh.material as THREE.Material | THREE.Material[] | undefined; if (Array.isArray(mat)) mat.forEach((m) => m.dispose()); else mat?.dispose(); });
+      scene.traverse((obj) => {
+        const mesh = obj as THREE.Mesh;
+        if (mesh.geometry) mesh.geometry.dispose();
+        const mat = mesh.material as THREE.Material | THREE.Material[] | undefined;
+        if (Array.isArray(mat)) mat.forEach((m) => m.dispose());
+        else mat?.dispose();
+      });
       mount.innerHTML = "";
     };
   }, []);
 
-  const status = "Manfaat lebih besar: keputusan didukung alasan yang sehat dan bertanggung jawab.";
-
   return (
-    <div className="rounded-2xl border border-[#DCEAE6] bg-gradient-to-b from-[#F4FBFA] to-white p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-sm font-semibold text-[#1F2937]">Objek 3D ? Neraca Keputusan Ilmiah (Putar 360?)</p>
-          <p className="mt-1 text-xs text-[#6B7280]">Geser (drag) untuk memutar objek 360? ke segala arah ? Gulir untuk zoom.</p>
+    <div className="rounded-2xl border border-[#DCEAE6] bg-white p-4 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="text-[11px] font-bold uppercase tracking-wide text-[#0F766E]">
+          Objek 3D • Neraca Keputusan Ilmiah (Putar 360°)
         </div>
-        <div className="flex items-center gap-2">
-          <button type="button" onClick={() => applyZoom(targetZoom.current + 0.4)} className="inline-flex items-center justify-center rounded-lg border border-[#D7E7E2] bg-white p-2 text-[#0F766E] hover:bg-[#F0FAF8]" aria-label="Zoom out"><ZoomOut className="size-4" /></button>
-          <span className="min-w-[48px] text-center text-xs text-[#475569]">{zoomPct}%</span>
-          <button type="button" onClick={() => applyZoom(targetZoom.current - 0.4)} className="inline-flex items-center justify-center rounded-lg border border-[#D7E7E2] bg-white p-2 text-[#0F766E] hover:bg-[#F0FAF8]" aria-label="Zoom in"><ZoomIn className="size-4" /></button>
-          <button type="button" onClick={resetView} className="inline-flex items-center gap-1.5 rounded-lg border border-[#D7E7E2] bg-white px-3 py-2 text-xs font-medium text-[#0F766E] hover:bg-[#F0FAF8]"><RotateCcw className="size-3.5" /> Reset Sudut</button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => applyZoomFactor(1.18)}
+            className="inline-flex items-center justify-center rounded-lg border border-[#D7E7E2] bg-white p-1.5 text-[#0F766E] hover:bg-[#F0FAF8]"
+            aria-label="Zoom out"
+          >
+            <ZoomOut className="size-3.5" />
+          </button>
+          <span className="min-w-[40px] text-center text-[11px] font-medium text-[#475569]">{zoomPct}%</span>
+          <button
+            type="button"
+            onClick={() => applyZoomFactor(0.84)}
+            className="inline-flex items-center justify-center rounded-lg border border-[#D7E7E2] bg-white p-1.5 text-[#0F766E] hover:bg-[#F0FAF8]"
+            aria-label="Zoom in"
+          >
+            <ZoomIn className="size-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={resetView}
+            className="inline-flex items-center gap-1 rounded-lg border border-[#D7E7E2] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#1F2937] hover:bg-[#F0FAF8]"
+          >
+            <RotateCcw className="size-3.5 text-[#0F766E]" /> Reset Sudut
+          </button>
         </div>
       </div>
 
-      <div className="mt-4">
-        <div className="relative overflow-hidden rounded-2xl border border-[#E7EEEC] bg-[#F5FAFA]">
-          <div ref={mountRef} style={{ width: "100%", height: 460 }} />
-          <div className="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="rounded-full border border-[#E2E8F0] bg-white/92 px-3 py-1 text-[10px] text-[#64748B] shadow-sm">Drag 360 & Scroll zoom</div>
-            <div className="flex items-center gap-2">
-              {/* <button type="button" onClick={() => setDebugAnchors((v) => !v)} className="rounded-lg border border-[#D7E7E2] bg-white/90 px-2.5 py-2 text-[10px] font-medium text-[#64748B]">{debugAnchors ? "Debug Anchor: ON" : "Debug Anchor"}</button> */}
-              <div className="rounded-xl bg-[#2E8B57] px-3 py-2 text-xs font-semibold text-white shadow-sm">Manfaat Besar</div>
-            </div>
+      <div
+        className="relative mt-3 overflow-hidden rounded-xl border border-[#DCEAE6]"
+        style={{
+          background: "radial-gradient(circle at 50% 30%, #FFFFFF 0%, #EFF6F5 60%, #DCE7E5 100%)",
+        }}
+      >
+        <div ref={mountRef} style={{ width: "100%", height: 380 }} />
+        <div className="pointer-events-none absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2">
+          <span className="rounded-full border border-[#DCEAE6] bg-white/90 px-3 py-1 text-[10px] text-[#64748B] shadow-sm">
+            Drag 360° • Scroll zoom
+          </span>
+          <div className="flex items-center gap-1.5 rounded-full border border-[#DCEAE6] bg-white/90 px-2.5 py-1 text-[10px] text-[#475569] shadow-sm">
+            <span className="inline-block size-2 rounded-full bg-[#0F766E]" />
+            <span>Bukti Ilmiah & Adab</span>
+            <span className="ml-1 inline-block size-2 rounded-full bg-[#DC2626]" />
+            <span>Tekanan Teman</span>
           </div>
         </div>
       </div>
+
+      <p className="mt-2.5 text-center text-[11px] text-[#64748B]">
+        Sisi kiri memuat Bukti Ilmiah, Kesehatan, &amp; Adab (lebih berat), sedangkan sisi kanan memuat tekanan teman jangka pendek.
+      </p>
     </div>
   );
-}
-
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
-  const radius = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + radius, y);
-  ctx.arcTo(x + w, y, x + w, y + h, radius);
-  ctx.arcTo(x + w, y + h, x, y + h, radius);
-  ctx.arcTo(x, y + h, x, y, radius);
-  ctx.arcTo(x, y, x + w, y, radius);
-  ctx.closePath();
 }

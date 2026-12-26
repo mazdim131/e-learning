@@ -91,7 +91,7 @@ export const LKPD_1 = {
   kasus: {
     title: "Kasus Pemantik: Minuman Biru Raka",
     narasi:
-      "Sepulang sekolah, Raka membeli minuman botol berwarna biru terang. Di botolnya tertulis besar-besar \"0% Gula\". Ternyata rasanya sangat manis. Raka bingung: kalau tidak ada gulanya, mengapa bisa semanis ini? Dari mana pula warna birunya, padahal tidak ada buah berwarna biru seterang itu?",
+      "Sepulang sekolah, Raka membeli minuman botol berwarna hijau terang. Di botolnya tertulis besar-besar \"0% Gula\". Ternyata rasanya sangat manis. Raka bingung: kalau tidak ada gulanya, mengapa bisa semanis ini? Dari mana pula warna birunya, padahal tidak ada buah berwarna biru seterang itu?",
     komposisi: [
       "Asam sitrat (INS 330) — pengatur keasaman",
       "Sukralosa (INS 955) — pemanis buatan",

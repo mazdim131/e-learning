@@ -1,8 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
+import { RotateCcw, ZoomIn, ZoomOut, Layers } from "lucide-react";
 import * as THREE from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
 type Props = {
   title?: string;
@@ -11,362 +12,399 @@ type Props = {
   composition: string[];
 };
 
-function makeLabelTexture(opts: { brand: string; volume: string; composition: string[] }) {
-  const W = 1024;
-  const H = 1024;
+const DEFAULT_CAM_POS = new THREE.Vector3(0.4, 0.95, 4.95);
+const DEFAULT_DIST = DEFAULT_CAM_POS.length();
+
+const LABEL_IMAGE_URL = "/images/lkpd/lkpd1-komposisi.jpg";
+
+function makeWrapLabelTexture(opts: { brand: string; composition: string[]; onImageReady?: () => void }) {
+  const W = 2048;
+  const H = 640;
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext("2d")!;
 
-  // background
-  ctx.fillStyle = "#FFFFFF";
-  ctx.fillRect(0, 0, W, H);
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, "#FFFFFF");
-  g.addColorStop(1, "#F2F9FF");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, W, H);
+  const drawFrontPanel = () => {
+    // Seamless green background matching the real Sprite Waterlymon label
+    ctx.fillStyle = "#008B47";
+    ctx.fillRect(0, 0, W, H);
 
-  // subtle top accent
-  ctx.fillStyle = "#EAF4FF";
-  ctx.fillRect(0, 0, W, 120);
+    // Subtle white wave along top edge to flow into the real label image
+    ctx.fillStyle = "#FFFFFF";
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(W, 0);
+    ctx.lineTo(W, 74);
+    ctx.bezierCurveTo(W * 0.78, 12, W * 0.62, 118, W * 0.5, 86);
+    ctx.bezierCurveTo(W * 0.32, 12, W * 0.16, 118, 0, 72);
+    ctx.closePath();
+    ctx.fill();
 
-  const padX = 80;
-  let y = 86;
+    // Front half (0 - 1024): clean front branding matching the back image
+    const fx = 512;
+    ctx.textAlign = "center";
 
-  // brand
-  ctx.fillStyle = "#0B5ED7";
-  ctx.font = "900 96px Arial, Helvetica, sans-serif";
-  ctx.fillText(opts.brand, padX, y);
+    // Yellow-green lemon lime accent circle behind brand
+    const glow = ctx.createRadialGradient(fx, 300, 20, fx, 300, 220);
+    glow.addColorStop(0, "rgba(182, 235, 76, 0.35)");
+    glow.addColorStop(1, "rgba(0, 139, 71, 0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(fx, 300, 220, 0, Math.PI * 2);
+    ctx.fill();
 
-  // right volume
-  ctx.textAlign = "right";
-  ctx.fillStyle = "#64748B";
-  ctx.font = "500 28px Arial, Helvetica, sans-serif";
-  ctx.fillText("Isi Bersih", W - padX, y - 34);
-  ctx.fillStyle = "#0F172A";
-  ctx.font = "800 44px Arial, Helvetica, sans-serif";
-  ctx.fillText(opts.volume, W - padX, y + 6);
-  ctx.textAlign = "left";
+    ctx.fillStyle = "#D9F99D";
+    ctx.font = "italic 900 44px Arial, Helvetica, sans-serif";
+    ctx.fillText("Sprite", fx, 240);
 
-  y += 44;
-  ctx.fillStyle = "#2563EB";
-  ctx.font = "700 28px Arial, Helvetica, sans-serif";
-  ctx.fillText("AIR MINERAL", padX, y);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "italic 900 72px Arial, Helvetica, sans-serif";
+    ctx.fillText("WATERLYMON", fx, 314);
 
-  y += 44;
-  ctx.fillStyle = "#475569";
-  ctx.font = "500 26px Arial, Helvetica, sans-serif";
-  ctx.fillText("Rasa Blueberry • 0% Gula", padX, y);
+    ctx.fillStyle = "#FEF08A";
+    ctx.font = "700 22px Arial, Helvetica, sans-serif";
+    ctx.fillText("DENGAN LEMON LIME", fx, 354);
 
-  // divider
-  y += 34;
-  ctx.strokeStyle = "#CBD5E1";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(padX, y);
-  ctx.lineTo(W - padX, y);
-  ctx.stroke();
+    // Volume pill
+    ctx.fillStyle = "rgba(255,255,255,0.16)";
+    ctx.strokeStyle = "rgba(255,255,255,0.5)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(fx - 96, 392, 192, 46, 23);
+    ctx.fill();
+    ctx.stroke();
 
-  // composition title
-  y += 52;
-  ctx.fillStyle = "#0F172A";
-  ctx.font = "800 34px Arial, Helvetica, sans-serif";
-  ctx.fillText("KOMPOSISI", padX, y);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "700 22px Arial, Helvetica, sans-serif";
+    ctx.fillText("ISI BERSIH 425 ml", fx, 423);
 
-  // composition items
-  y += 18;
-  ctx.fillStyle = "#334155";
-  ctx.font = "400 30px Arial, Helvetica, sans-serif";
-  const lineH = 52;
-  for (const item of opts.composition) {
-    y += lineH;
-    ctx.fillStyle = "#0F766E";
-    ctx.fillText("•", padX, y);
-    ctx.fillStyle = "#334155";
-    // wrap long text
-    const maxW = W - padX * 2 - 34;
-    const words = item.split(" ");
-    let line = "";
-    let first = true;
-    for (const w of words) {
-      const test = line ? line + " " + w : w;
-      if (ctx.measureText(test).width > maxW && line) {
-        ctx.fillText(line, padX + 30, y);
-        y += 40;
-        line = w;
-        first = false;
-      } else {
-        line = test;
-      }
-    }
-    if (line) ctx.fillText(line, padX + 30, y);
-    if (!first) y -= 8;
-  }
+    ctx.fillStyle = "rgba(255,255,255,0.88)";
+    ctx.font = "600 18px Arial, Helvetica, sans-serif";
+    ctx.fillText("↻ Putar 180° untuk Komposisi Asli", fx, 515);
+  };
 
-  // footer
-  const footerY = H - 88;
-  ctx.strokeStyle = "#D7DEE8";
-  ctx.setLineDash([8, 6]);
-  ctx.beginPath();
-  ctx.moveTo(padX, footerY - 28);
-  ctx.lineTo(W - padX, footerY - 28);
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  ctx.fillStyle = "#64748B";
-  ctx.font = "400 24px Arial, Helvetica, sans-serif";
-  ctx.fillText("BPOM RI MD • Produksi Indonesia", padX, footerY + 10);
-
-  // fake barcode
-  ctx.fillStyle = "rgba(51,65,85,0.35)";
-  let bx = W - padX - 180;
-  for (let i = 0; i < 40; i++) {
-    const bw = i % 3 === 0 ? 5 : i % 2 === 0 ? 2 : 3;
-    ctx.fillRect(bx, footerY - 10, bw, 54);
-    bx += bw + (i % 4 === 0 ? 3 : 2);
-    if (bx > W - padX) break;
-  }
-
-  // border
-  ctx.strokeStyle = "#D7E5F0";
-  ctx.lineWidth = 3;
-  ctx.strokeRect(10, 10, W - 20, H - 20);
+  drawFrontPanel();
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 8;
   texture.needsUpdate = true;
+
+  // Load real composition image onto the back panel (right half: 1024 - 2048) without stretching
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.onload = () => {
+    drawFrontPanel();
+    const backX = 1024;
+    const backW = 1024;
+    const scale = Math.min(backW / img.width, H / img.height);
+    const drawW = img.width * scale;
+    const drawH = img.height * scale;
+    const offsetX = backX + (backW - drawW) / 2;
+    const offsetY = (H - drawH) / 2;
+
+    // Fill back side seam with matching green before drawing centered 1:1 image
+    ctx.fillStyle = "#008B47";
+    ctx.fillRect(backX, 0, backW, H);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(backX, 0, backW, Math.max(offsetY + 2, 18));
+
+    ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+    texture.needsUpdate = true;
+    opts.onImageReady?.();
+  };
+  img.src = LABEL_IMAGE_URL;
+
   return texture;
+}
+
+function detectWebGLSupport() {
+  try {
+    if (typeof window === "undefined" || !window.WebGLRenderingContext) return false;
+    const canvas = document.createElement("canvas");
+    return !!(canvas.getContext("webgl") || canvas.getContext("experimental-webgl"));
+  } catch {
+    return false;
+  }
 }
 
 export function Bottle3D({
   title = "Minuman Biru Raka",
-  brand = "AQUA",
-  volume = "600 ml",
+  brand = "BLUE FIZZ",
   composition,
 }: Props) {
   const mountRef = React.useRef<HTMLDivElement | null>(null);
-  const rendererRef = React.useRef<THREE.WebGLRenderer | null>(null);
-  const sceneRef = React.useRef<THREE.Scene | null>(null);
+  const controlsRef = React.useRef<OrbitControls | null>(null);
   const cameraRef = React.useRef<THREE.PerspectiveCamera | null>(null);
-  const groupRef = React.useRef<THREE.Group | null>(null);
   const frameRef = React.useRef<number>(0);
-  const dragRef = React.useRef<{ down: boolean; x: number; y: number } | null>(null);
-  const targetRot = React.useRef({ x: -0.12, y: -0.35 });
-  const targetZoom = React.useRef(5.2);
 
   const [zoomPct, setZoomPct] = React.useState(100);
+  const [show2D, setShow2D] = React.useState(false);
+  const [fallbackReason, setFallbackReason] = React.useState<string | null>(null);
 
-  function applyZoom(next: number) {
-    targetZoom.current = Math.max(4.2, Math.min(8.5, next));
-    setZoomPct(Math.round((6.4 / targetZoom.current) * 100));
+  const compositionKey = JSON.stringify(composition);
+
+  function updateZoomPct(camera: THREE.PerspectiveCamera, controls: OrbitControls) {
+    const dist = camera.position.distanceTo(controls.target);
+    setZoomPct(Math.round((DEFAULT_DIST / Math.max(dist, 0.1)) * 100));
   }
-  function reset() {
-    targetRot.current = { x: -0.12, y: -0.35 };
-    targetZoom.current = 6.4;
+
+  function applyZoomFactor(factor: number) {
+    const camera = cameraRef.current;
+    const controls = controlsRef.current;
+    if (!camera || !controls) return;
+    const dir = camera.position.clone().sub(controls.target);
+    const nextLen = Math.max(2.6, Math.min(7.2, dir.length() * factor));
+    dir.normalize().multiplyScalar(nextLen);
+    camera.position.copy(controls.target).add(dir);
+    controls.update();
+    updateZoomPct(camera, controls);
+  }
+
+  function resetView() {
+    const camera = cameraRef.current;
+    const controls = controlsRef.current;
+    if (!camera || !controls) return;
+    controls.reset();
+    camera.position.copy(DEFAULT_CAM_POS);
+    controls.autoRotate = true;
+    controls.update();
     setZoomPct(100);
   }
 
   React.useEffect(() => {
+    if (show2D) return;
     const mount = mountRef.current;
     if (!mount) return;
 
-    const w = mount.clientWidth;
-    const h = 480;
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color("#F5FAFA");
-    sceneRef.current = scene;
+    if (!detectWebGLSupport()) {
+      setFallbackReason("Browser tidak mendukung WebGL — menampilkan sisi depan & belakang botol");
+      return;
+    }
 
-    const camera = new THREE.PerspectiveCamera(35, w / h, 0.1, 100);
-    camera.position.set(0, 0.2, targetZoom.current);
+    const w = mount.clientWidth || 360;
+    const h = 380;
+
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    } catch {
+      setFallbackReason("Inisialisasi WebGL gagal — menampilkan tampilan cadangan 2D");
+      return;
+    }
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 100);
+    camera.position.copy(DEFAULT_CAM_POS);
     cameraRef.current = camera;
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(w, h);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+      setFallbackReason("Konteks WebGL terhenti — menampilkan tampilan 2D");
+    };
+    renderer.domElement.addEventListener("webglcontextlost", onContextLost);
+
     mount.innerHTML = "";
     mount.appendChild(renderer.domElement);
-    rendererRef.current = renderer;
 
-    // lights
-    scene.add(new THREE.AmbientLight(0xffffff, 0.9));
-    const key = new THREE.DirectionalLight(0xffffff, 1.1);
-    key.position.set(3, 4, 5);
-    scene.add(key);
-    const fill = new THREE.DirectionalLight(0xdbeafe, 0.6);
-    fill.position.set(-4, 2, 3);
-    scene.add(fill);
-    const rim = new THREE.DirectionalLight(0xffffff, 0.7);
-    rim.position.set(-3, 3, -4);
-    scene.add(rim);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 1.25;
+    controls.minDistance = 2.6;
+    controls.maxDistance = 7.2;
+    controls.target.set(0, 0.05, 0);
+    controls.update();
+    controlsRef.current = controls;
 
-    const group = new THREE.Group();
-    group.rotation.x = targetRot.current.x;
-    group.rotation.y = targetRot.current.y;
-    scene.add(group);
-    groupRef.current = group;
-
-    // Bottle profile (lathe) - slim Aqua-like smooth curve
-    const pts: THREE.Vector2[] = [];
-    const profile: Array<[number, number]> = [
-      [0.0, -2.05],   // bottom center
-      [0.55, -2.03],
-      [0.78, -1.95],
-      [0.86, -1.75],
-      [0.88, -1.2],
-      [0.90, -0.6],
-      [0.92, 0.0],
-      [0.90, 0.7],
-      [0.86, 1.25],
-      [0.78, 1.55],
-      [0.62, 1.78],
-      [0.45, 1.95],
-      [0.34, 2.10],   // neck start
-      [0.30, 2.35],
-      [0.30, 2.65],
-      [0.33, 2.75],   // neck lip
-      [0.28, 2.78],
-      [0.28, 2.85],
-    ];
-    for (const [x, y] of profile) pts.push(new THREE.Vector2(x, y));
-
-    const bodyGeo = new THREE.LatheGeometry(pts, 96);
-    const bodyMat = new THREE.MeshPhysicalMaterial({
-      color: 0xdff3ff,
-      transparent: true,
-      opacity: 0.42,
-      roughness: 0.08,
-      metalness: 0.0,
-      transmission: 0.15,
-      thickness: 0.6,
-      clearcoat: 1,
-      clearcoatRoughness: 0.08,
-      side: THREE.DoubleSide,
-    });
-    const body = new THREE.Mesh(bodyGeo, bodyMat);
-    group.add(body);
-
-    // Water inside
-    const waterProfile: Array<[number, number]> = [
-      [0.0, -1.95],
-      [0.72, -1.92],
-      [0.80, -1.7],
-      [0.84, -0.8],
-      [0.85, 0.0],
-      [0.83, 0.8],
-      [0.78, 1.2],
-      [0.68, 1.45],
-      [0.0, 1.45],
-    ];
-    const wPts = waterProfile.map(([x, y]) => new THREE.Vector2(x, y));
-    const waterGeo = new THREE.LatheGeometry(wPts, 72);
-    const waterMat = new THREE.MeshPhysicalMaterial({
-      color: 0xbfe9ff,
-      transparent: true,
-      opacity: 0.28,
-      roughness: 0.12,
-      metalness: 0,
-      transmission: 0.2,
-    });
-    const water = new THREE.Mesh(waterGeo, waterMat);
-    group.add(water);
-
-    // Cap
-    const capGeo = new THREE.CylinderGeometry(0.36, 0.38, 0.42, 64);
-    const capMat = new THREE.MeshPhysicalMaterial({ color: 0x2f7fea, roughness: 0.35, metalness: 0.15, clearcoat: 0.4 });
-    const cap = new THREE.Mesh(capGeo, capMat);
-    cap.position.y = 2.98;
-    group.add(cap);
-    // cap top
-    const capTopGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.04, 64);
-    const capTop = new THREE.Mesh(capTopGeo, new THREE.MeshPhysicalMaterial({ color: 0x5ea8ff, roughness: 0.25, metalness: 0.1 }));
-    capTop.position.y = 3.2;
-    group.add(capTop);
-    // cap ring
-    const ringGeo = new THREE.TorusGeometry(0.37, 0.03, 16, 80);
-    const ringMat = new THREE.MeshStandardMaterial({ color: 0x2a6fd3, roughness: 0.4 });
-    const ring = new THREE.Mesh(ringGeo, ringMat);
-    ring.rotation.x = Math.PI / 2;
-    ring.position.y = 2.78;
-    group.add(ring);
-
-    // Label (curved plane around body)
-    const labelTexture = makeLabelTexture({ brand, volume, composition });
-    const labelH = 2.1;
-    const labelRadius = 0.935;
-    const thetaLength = Math.PI * 1.05; // front wrap
-    const labelGeo = new THREE.CylinderGeometry(labelRadius, labelRadius, labelH, 80, 1, true, -thetaLength / 2, thetaLength);
-    const labelMat = new THREE.MeshStandardMaterial({ map: labelTexture, roughness: 0.45, metalness: 0.0, transparent: false, side: THREE.FrontSide });
-    const label = new THREE.Mesh(labelGeo, labelMat);
-    label.position.y = -0.05;
-    group.add(label);
-
-    // Back mini label
-    const backCanvas = document.createElement("canvas");
-    backCanvas.width = 512; backCanvas.height = 512;
-    const bctx = backCanvas.getContext("2d")!;
-    bctx.fillStyle = "#F8FAFC"; bctx.fillRect(0,0,512,512);
-    bctx.fillStyle = "#0F172A"; bctx.font = "800 34px Arial"; bctx.fillText("INFORMASI NILAI GIZI", 40, 70);
-    bctx.strokeStyle = "#CBD5E1"; bctx.lineWidth = 2; bctx.beginPath(); bctx.moveTo(40,90); bctx.lineTo(472,90); bctx.stroke();
-    bctx.font = "400 30px Arial"; bctx.fillStyle = "#475569";
-    const rows = [["Energi","0 kkal"],["Gula","0 g"],["Lemak","0 g"],["Protein","0 g"],["Natrium","25 mg"]];
-    let ry = 150;
-    for (const [k,v] of rows) { bctx.fillText(k,40,ry); bctx.textAlign="right"; bctx.fillText(v,472,ry); bctx.textAlign="left"; ry+=62; }
-    bctx.fillStyle="#64748B"; bctx.font="400 22px Arial"; bctx.fillText("BPOM RI MD • Produksi Indonesia", 40, 470);
-    const backTex = new THREE.CanvasTexture(backCanvas); backTex.colorSpace = THREE.SRGBColorSpace;
-    const backGeo = new THREE.CylinderGeometry(0.932, 0.932, 1.0, 48, 1, true, Math.PI - 0.65, 1.3);
-    const backMat = new THREE.MeshStandardMaterial({ map: backTex, roughness: 0.5 });
-    const back = new THREE.Mesh(backGeo, backMat);
-    back.position.y = -0.1;
-    group.add(back);
-
-    // subtle ground shadow
-    const shadowGeo = new THREE.CircleGeometry(1.1, 48);
-    const shadowMat = new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.08 });
-    const shadow = new THREE.Mesh(shadowGeo, shadowMat);
-    shadow.rotation.x = -Math.PI / 2;
-    shadow.position.y = -2.15;
-    scene.add(shadow);
-
-    // interactions
     const el = renderer.domElement;
-    el.style.touchAction = "none";
     el.style.cursor = "grab";
-
-    const onDown = (e: PointerEvent) => { dragRef.current = { down: true, x: e.clientX, y: e.clientY }; el.setPointerCapture(e.pointerId); el.style.cursor = "grabbing"; };
-    const onMove = (e: PointerEvent) => {
-      const d = dragRef.current; if (!d?.down) return;
-      const dx = e.clientX - d.x; const dy = e.clientY - d.y;
-      d.x = e.clientX; d.y = e.clientY;
-      targetRot.current.y += dx * 0.008;
-      targetRot.current.x = Math.max(-0.7, Math.min(0.45, targetRot.current.x + dy * 0.005));
+    const onDown = () => {
+      controls.autoRotate = false;
+      el.style.cursor = "grabbing";
     };
-    const onUp = () => { if (dragRef.current) dragRef.current.down = false; el.style.cursor = "grab"; };
-    const onWheel = (e: WheelEvent) => { e.preventDefault(); targetZoom.current = Math.max(4.2, Math.min(8.5, targetZoom.current + (e.deltaY > 0 ? 0.25 : -0.25))); setZoomPct(Math.round((5.2 / targetZoom.current) * 100)); };
+    const onUp = () => {
+      el.style.cursor = "grab";
+    };
+    const onChange = () => updateZoomPct(camera, controls);
     el.addEventListener("pointerdown", onDown);
-    el.addEventListener("pointermove", onMove);
     el.addEventListener("pointerup", onUp);
     el.addEventListener("pointerleave", onUp);
-    el.addEventListener("wheel", onWheel, { passive: false });
+    controls.addEventListener("change", onChange);
+
+    // Studio lighting
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 0.9));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.25);
+    keyLight.position.set(3.5, 6, 4.5);
+    keyLight.castShadow = true;
+    scene.add(keyLight);
+    const fillLight = new THREE.DirectionalLight(0xe0f2fe, 0.65);
+    fillLight.position.set(-4, 2.5, 3);
+    scene.add(fillLight);
+    const rimLight = new THREE.DirectionalLight(0x99f6e4, 0.75);
+    rimLight.position.set(0, 3, -5);
+    scene.add(rimLight);
+
+    // Soft shadow floor
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(10, 10),
+      new THREE.ShadowMaterial({ opacity: 0.12 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -1.18;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const group = new THREE.Group();
+    scene.add(group);
+
+    // Bottle outer glass/PET shell
+    const bottlePts = [
+      new THREE.Vector2(0.0, -1.12),
+      new THREE.Vector2(0.52, -1.12),
+      new THREE.Vector2(0.60, -1.04),
+      new THREE.Vector2(0.62, -0.75),
+      new THREE.Vector2(0.56, -0.45),
+      new THREE.Vector2(0.56, 0.25),
+      new THREE.Vector2(0.61, 0.42),
+      new THREE.Vector2(0.57, 0.68),
+      new THREE.Vector2(0.28, 1.02),
+      new THREE.Vector2(0.24, 1.18),
+      new THREE.Vector2(0.27, 1.20),
+      new THREE.Vector2(0.23, 1.23),
+    ];
+    const bottleMesh = new THREE.Mesh(
+      new THREE.LatheGeometry(bottlePts, 64),
+      new THREE.MeshPhysicalMaterial({
+        color: 0xe0f2fe,
+        transparent: true,
+        opacity: 0.22,
+        depthWrite: false,
+        roughness: 0.06,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.06,
+        reflectivity: 0.95,
+        side: THREE.DoubleSide,
+      })
+    );
+    bottleMesh.renderOrder = 2;
+    bottleMesh.castShadow = true;
+    group.add(bottleMesh);
+
+    // Sparkling lemon-lime liquid
+    const liqPts = [
+      new THREE.Vector2(0.0, -1.08),
+      new THREE.Vector2(0.49, -1.08),
+      new THREE.Vector2(0.56, -1.0),
+      new THREE.Vector2(0.58, -0.74),
+      new THREE.Vector2(0.525, -0.45),
+      new THREE.Vector2(0.525, 0.25),
+      new THREE.Vector2(0.57, 0.42),
+      new THREE.Vector2(0.52, 0.64),
+      new THREE.Vector2(0.0, 0.64),
+    ];
+    const liqMesh = new THREE.Mesh(
+      new THREE.LatheGeometry(liqPts, 56),
+      new THREE.MeshPhysicalMaterial({
+        color: 0xd9f99d,
+        emissive: 0x65a30d,
+        emissiveIntensity: 0.14,
+        transparent: true,
+        opacity: 0.72,
+        roughness: 0.1,
+        clearcoat: 0.9,
+      })
+    );
+    liqMesh.renderOrder = 1;
+    group.add(liqMesh);
+
+    // Meniscus ring
+    const meniscus = new THREE.Mesh(
+      new THREE.RingGeometry(0.02, 0.52, 48),
+      new THREE.MeshBasicMaterial({ color: 0xecfccb, transparent: true, opacity: 0.85, side: THREE.DoubleSide })
+    );
+    meniscus.rotation.x = -Math.PI / 2;
+    meniscus.position.y = 0.645;
+    group.add(meniscus);
+
+    // Matching Sprite green cap & neck ring
+    const capMat = new THREE.MeshPhysicalMaterial({
+      color: 0x008b47,
+      roughness: 0.25,
+      clearcoat: 0.7,
+      clearcoatRoughness: 0.15,
+    });
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.255, 0.265, 0.22, 48), capMat);
+    cap.position.y = 1.31;
+    cap.castShadow = true;
+    group.add(cap);
+
+    const capRing = new THREE.Mesh(new THREE.TorusGeometry(0.255, 0.024, 16, 48), capMat);
+    capRing.rotation.x = Math.PI / 2;
+    capRing.position.y = 1.19;
+    group.add(capRing);
+
+    // Wrap-around front & real-image back label
+    const labelTex = makeWrapLabelTexture({ brand, composition });
+    const labelMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.572, 0.572, 0.94, 64, 1, true),
+      new THREE.MeshPhysicalMaterial({
+        map: labelTex,
+        roughness: 0.25,
+        clearcoat: 0.55,
+      })
+    );
+    labelMesh.position.y = -0.1;
+    group.add(labelMesh);
+
+    // Animated rising bubbles inside the liquid
+    const bubbles: THREE.Mesh[] = [];
+    for (let i = 0; i < 16; i++) {
+      const p = new THREE.Mesh(
+        new THREE.SphereGeometry(0.032 + (i % 3) * 0.012, 16, 16),
+        new THREE.MeshPhysicalMaterial({
+          color: i % 3 === 0 ? 0xfef08a : 0xffffff,
+          transparent: true,
+          opacity: 0.85,
+          roughness: 0.05,
+          clearcoat: 1.0,
+        })
+      );
+      const angle = (i / 16) * Math.PI * 2;
+      const rad = 0.22 + (i % 3) * 0.09;
+      p.position.set(Math.cos(angle) * rad, -0.9 + (i % 6) * 0.24, Math.sin(angle) * rad);
+      p.userData = { baseY: p.position.y, phase: i * 0.6 };
+      group.add(p);
+      bubbles.push(p);
+    }
 
     const onResize = () => {
       if (!mount) return;
-      const nw = mount.clientWidth;
+      const nw = mount.clientWidth || 360;
       camera.aspect = nw / h;
       camera.updateProjectionMatrix();
       renderer.setSize(nw, h);
     };
     window.addEventListener("resize", onResize);
 
+    let t = 0;
     const animate = () => {
       frameRef.current = requestAnimationFrame(animate);
-      // smooth
-      group.rotation.y += (targetRot.current.y - group.rotation.y) * 0.18;
-      group.rotation.x += (targetRot.current.x - group.rotation.x) * 0.18;
-      camera.position.z += (targetZoom.current - camera.position.z) * 0.12;
+      t += 0.035;
+      for (const b of bubbles) {
+        b.position.y = b.userData.baseY + Math.sin(t + b.userData.phase) * 0.09;
+      }
+      controls.update();
       renderer.render(scene, camera);
     };
     animate();
@@ -375,58 +413,121 @@ export function Bottle3D({
       cancelAnimationFrame(frameRef.current);
       window.removeEventListener("resize", onResize);
       el.removeEventListener("pointerdown", onDown);
-      el.removeEventListener("pointermove", onMove);
       el.removeEventListener("pointerup", onUp);
       el.removeEventListener("pointerleave", onUp);
-      el.removeEventListener("wheel", onWheel);
+      el.removeEventListener("webglcontextlost", onContextLost);
+      controls.removeEventListener("change", onChange);
+      controls.dispose();
       renderer.dispose();
-      bodyGeo.dispose(); bodyMat.dispose();
-      waterGeo.dispose(); waterMat.dispose();
-      capGeo.dispose(); capMat.dispose(); capTopGeo.dispose(); (capTop.material as THREE.Material).dispose();
-      ringGeo.dispose(); ringMat.dispose();
-      labelGeo.dispose(); labelMat.dispose(); labelTexture.dispose();
-      backGeo.dispose(); backMat.dispose(); backTex.dispose();
-      shadowGeo.dispose(); shadowMat.dispose();
+      scene.traverse((obj) => {
+        const mesh = obj as THREE.Mesh;
+        if (mesh.geometry) mesh.geometry.dispose();
+        const mat = mesh.material as THREE.Material | THREE.Material[] | undefined;
+        if (Array.isArray(mat)) mat.forEach((m) => m.dispose());
+        else mat?.dispose();
+      });
+      labelTex.dispose();
       mount.innerHTML = "";
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [brand, volume, JSON.stringify(composition)]);
+  }, [brand, compositionKey, show2D]);
+
+  const is2DActive = show2D || !!fallbackReason;
 
   return (
-    <div className="rounded-2xl border border-[#DCEAE6] bg-gradient-to-b from-[#F4FBFA] to-white p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-sm font-semibold text-[#1F2937]">Ilustrasi 3D Botol Air Mineral</p>
-          <p className="mt-1 text-xs text-[#6B7280]">Geser/drag untuk memutar 360°. Scroll/tombol untuk zoom.</p>
+    <div className="rounded-2xl border border-[#DCEAE6] bg-white p-4 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="text-[11px] font-bold uppercase tracking-wide text-[#0F766E]">
+          Objek 3D • Botol {title} (Putar 360°)
         </div>
-        <div className="flex items-center gap-2">
-          <button type="button" onClick={() => applyZoom(targetZoom.current + 0.4)} className="inline-flex items-center justify-center rounded-lg border border-[#D7E7E2] bg-white p-2 text-[#0F766E] hover:bg-[#F0FAF8]" aria-label="Zoom out"><ZoomOut className="size-4" /></button>
-          <span className="min-w-[48px] text-center text-xs text-[#475569]">{zoomPct}%</span>
-          <button type="button" onClick={() => applyZoom(targetZoom.current - 0.4)} className="inline-flex items-center justify-center rounded-lg border border-[#D7E7E2] bg-white p-2 text-[#0F766E] hover:bg-[#F0FAF8]" aria-label="Zoom in"><ZoomIn className="size-4" /></button>
-          <button type="button" onClick={reset} className="inline-flex items-center gap-1.5 rounded-lg border border-[#D7E7E2] bg-white px-3 py-2 text-xs font-medium text-[#0F766E] hover:bg-[#F0FAF8]"><RotateCcw className="size-3.5" /> Reset</button>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {!is2DActive && (
+            <>
+              <button
+                type="button"
+                onClick={() => applyZoomFactor(1.18)}
+                className="inline-flex items-center justify-center rounded-lg border border-[#D7E7E2] bg-white p-1.5 text-[#0F766E] hover:bg-[#F0FAF8]"
+                aria-label="Zoom out"
+              >
+                <ZoomOut className="size-3.5" />
+              </button>
+              <span className="min-w-[40px] text-center text-[11px] font-medium text-[#475569]">{zoomPct}%</span>
+              <button
+                type="button"
+                onClick={() => applyZoomFactor(0.84)}
+                className="inline-flex items-center justify-center rounded-lg border border-[#D7E7E2] bg-white p-1.5 text-[#0F766E] hover:bg-[#F0FAF8]"
+                aria-label="Zoom in"
+              >
+                <ZoomIn className="size-3.5" />
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setFallbackReason(null);
+              setShow2D((v) => !v);
+            }}
+            className="inline-flex items-center gap-1 rounded-lg border border-[#D7E7E2] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#1F2937] hover:bg-[#F0FAF8]"
+          >
+            <Layers className="size-3.5 text-[#0F766E]" />
+            {is2DActive ? "Tampilan 3D" : "Tampilan 2D"}
+          </button>
+          {!is2DActive && (
+            <button
+              type="button"
+              onClick={resetView}
+              className="inline-flex items-center gap-1 rounded-lg border border-[#D7E7E2] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#1F2937] hover:bg-[#F0FAF8]"
+            >
+              <RotateCcw className="size-3.5 text-[#0F766E]" /> Reset Sudut
+            </button>
+          )}
         </div>
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_260px] items-center">
-        <div className="relative overflow-hidden rounded-2xl border border-[#E7EEEC] bg-[#F5FAFA]">
-          <div ref={mountRef} style={{ width: "100%", height: 480 }} />
-          <div className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-white/90 px-3 py-1 text-[10px] text-[#64748B] border border-[#E2E8F0] shadow-sm">
-            Drag untuk putar 360° • Scroll/tombol untuk zoom
+      <div className="mt-3">
+        {is2DActive ? (
+          <div className="space-y-2.5 rounded-xl border border-[#DCEAE6] bg-[#F8FAFC] p-3 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+              <span className="rounded-full bg-[#FEF3C7] px-2.5 py-0.5 font-semibold text-[#B45309]">
+                Tampilan Label 2D
+              </span>
+              <span className="text-[#64748B]">
+                {fallbackReason || "Mode baca label kemasan aktif"}
+              </span>
+            </div>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div className="flex flex-col items-center justify-center rounded-xl border border-[#DCEAE6] bg-white p-2 sm:col-span-2">
+                <span className="mb-2 text-[10px] font-bold uppercase tracking-wide text-[#008B47]">
+                  Label Komposisi Asli (Sisi Belakang Botol)
+                </span>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={LABEL_IMAGE_URL}
+                  alt="Label komposisi asli pada botol"
+                  className="max-h-[380px] w-auto rounded-lg object-contain"
+                />
+              </div>
+            </div>
           </div>
-        </div>
-
-        <div className="space-y-3">
-          <div className="rounded-xl border border-[#E7E2D9] bg-[#FAF8F4] p-3">
-            <p className="text-xs font-semibold text-[#1F2937]">Komposisi pada label</p>
-            <ul className="mt-2 space-y-1.5">
-              {composition.map((c, i) => (
-                <li key={i} className="text-xs text-[#4B5563] flex gap-2"><span className="text-[#0F766E]">•</span><span>{c}</span></li>
-              ))}
-            </ul>
+        ) : (
+          <div
+            className="relative overflow-hidden rounded-xl border border-[#DCEAE6]"
+            style={{
+              background: "radial-gradient(circle at 50% 30%, #FFFFFF 0%, #EFF6F5 60%, #DCE7E5 100%)",
+            }}
+          >
+            <div ref={mountRef} style={{ width: "100%", height: 380 }} />
+            <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full border border-[#DCEAE6] bg-white/90 px-3 py-1 text-[10px] text-[#64748B] shadow-sm">
+              Drag 360° • Scroll zoom • Putar ke belakang untuk komposisi
+            </div>
           </div>
-          <p className="text-[11px] text-[#6B7280]">Tip: putar botol untuk melihat label komposisi di depan dan informasi nilai gizi di belakang.</p>
-        </div>
+        )}
       </div>
+
+      <p className="mt-2.5 text-center text-[11px] text-[#64748B]">
+        Geser (drag) untuk memutar objek <strong>360°</strong> ke segala arah • Gulir untuk zoom. Putar ke sisi belakang botol untuk membaca komposisi INS.
+      </p>
     </div>
   );
 }

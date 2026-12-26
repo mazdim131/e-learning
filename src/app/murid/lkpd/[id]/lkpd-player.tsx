@@ -317,7 +317,7 @@ export default function LkpdPlayer({ user, kelas = "", kelompok = "", classId = 
   }
 
   const warn2Min = timerSec > 0 && timerSec <= 120;
-  const isLkpd1Screen1Locked = lkpdId === "lkpd-1" && screen === 1;
+  const isLkpd1Screen1Locked = false;
 
   return (
     <main className={isLkpd1Screen1Locked ? "bg-[#FAF8F4] lg:h-[calc(100dvh-72px)] lg:overflow-hidden" : "min-h-dvh bg-[#FAF8F4]"}>
@@ -519,28 +519,21 @@ function Screen1({ content, lkpdId, answers, setAns, checkCheckpoint, checkpoint
   return <div className={compact ? "flex h-full min-h-0 flex-col gap-3" : "mt-5 space-y-5"}>
     {/* Kasus pemantik */}
     {isLkpd1 && c.kasus?.title ? (
-      <div className={compact ? "grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-2" : "grid grid-cols-1 gap-4 lg:grid-cols-2"}>
-        <div className={`rounded-xl border border-[#DCEAE6] bg-[#F7FAF9] ${compact ? "min-h-0 overflow-auto p-3" : "p-4"}`}>
-          <p className="font-medium text-[#1F2937]">{c.kasus.title}</p>
-          <p className={`mt-2 text-sm leading-6 text-[#4B5563] ${compact ? "line-clamp-4 lg:line-clamp-none" : ""}`}>{c.kasus.narasi}</p>
-          <p className="text-xs tracking-[0.12em]">
-            <b>Tugas pengamatan kemasan:</b> Putar botol 3D di sebelah kanan ke sisi belakang (atau buka tampilan label belakang) untuk membaca daftar komposisinya secara langsung.
-          </p>
-          {/* {c.kasus?.komposisi && (
-            <div className="mt-3">
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#0F766E]">Komposisi pada label</p>
-              <ul className={`mt-2 grid gap-1.5 ${compact ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1 sm:grid-cols-2"}`}>
-                {c.kasus.komposisi.map((k: string, i: number) => (
-                  <li key={i} className="rounded-lg bg-white border border-[#E7E2D9] px-2.5 py-1.5 text-[12px] leading-5 text-[#4B5563]">{k}</li>
-                ))}
-              </ul>
-            </div>
-          )} */}
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,360px)_minmax(0,1fr)] xl:items-start">
+        <div className="space-y-3">
+          <div className="rounded-xl border border-[#DCEAE6] bg-[#F7FAF9] p-4">
+            <p className="font-medium text-[#1F2937]">{c.kasus.title}</p>
+            <p className="mt-2 text-sm leading-6 text-[#4B5563]">{c.kasus.narasi}</p>
+            <p className="mt-3 text-xs leading-5 text-[#475569]">
+              <b className="text-[#0F766E]">Tugas pengamatan kemasan:</b> Putar botol 3D di sebelah kanan ke sisi belakang (atau klik tombol <b>Tampilan 2D</b>) untuk membaca daftar komposisinya secara langsung.
+            </p>
+          </div>
+          <div>
+            <p className="mb-2 text-xs font-medium text-[#475569]">Gambar asli komposisi kemasan</p>
+            <ZoomableImage src="/images/lkpd/lkpd1-komposisi.jpg" alt="Foto asli komposisi kemasan minuman biru Raka" className="h-[180px]" />
+          </div>
         </div>
-        <div className={`min-h-0 ${compact ? "flex flex-col" : ""}`}>
-          <p className="mb-2 text-sm font-medium text-[#1F2937]">Gambar asli komposisi kemasan</p>
-          <ZoomableImage src="/images/lkpd/lkpd1-komposisi.jpg" alt="Foto asli komposisi kemasan minuman biru Raka" className={compact ? "min-h-[180px] flex-1 lg:min-h-0" : "h-[280px] sm:h-[340px]"} />
-        </div>
+        <Bottle3D title={c.kasus.title} composition={c.kasus.komposisi || []} />
       </div>
     ) : (
       <>
