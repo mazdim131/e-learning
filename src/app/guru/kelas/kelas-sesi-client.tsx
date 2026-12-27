@@ -750,7 +750,7 @@ function exportPdf(data: SpeedGraderData, scoresMap: ScoresMap) {
                     id="student-anon"
                     value={form.anonCode}
                     onChange={(e) => setForm((p) => ({ ...p, anonCode: e.target.value }))}
-                    placeholder="Contoh: 102"
+                    placeholder="Contoh: S-102"
                     className="w-full rounded-xl border border-[#E7E2D9] bg-[#FAF8F4] px-4 py-2.5 text-sm text-[#1F2937] outline-none placeholder:text-[#6B7280] focus:border-[#0F766E]"
                   />
                 </div>
