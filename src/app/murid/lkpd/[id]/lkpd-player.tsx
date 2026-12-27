@@ -244,8 +244,9 @@ export default function LkpdPlayer({ user, kelas = "", kelompok = "", classId = 
   }, []);
 
   // visibility/blur tracking (ignore internal nav like Kartu Info)
+  const awayStartRef = React.useRef<number | null>(null);
   React.useEffect(() => {
-    const report = (payload: { status: "aktif" | "idle" | "keluar_halaman" | "keluar_fullscreen" | "praktikum" | "tidak_ada_respon"; isFocused: boolean; isIdle?: boolean; isAway?: boolean; isFullscreenExit?: boolean; isPracticum?: boolean; awaySecondsDelta?: number }) => {
+    const report = (payload: { status: "aktif" | "idle" | "keluar_halaman" | "keluar_fullscreen" | "praktikum" | "tidak_ada_respon"; isFocused: boolean; isIdle?: boolean; isAway?: boolean; isFullscreenExit?: boolean; isPracticum?: boolean; awaySecondsDelta?: number; awayCountDelta?: number }) => {
       sendPresence({ lkpdId, screen: screenRef.current, ...payload });
     };
     const onHide = () => {
@@ -255,32 +256,35 @@ export default function LkpdPlayer({ user, kelas = "", kelompok = "", classId = 
         report({ status: "praktikum", isFocused: false, isIdle: false, isAway: false, isPracticum: true, isFullscreenExit: false });
         return;
       }
-      setAwayStart((prev) => {
-        if (prev !== null) return prev; // already counting this away episode
-        setAwayCount((c) => c + 1);
-        return Date.now();
-      });
-      report({ status: "keluar_halaman", isFocused: false, isIdle: false, isAway: true, isPracticum: false, isFullscreenExit: false });
+      if (awayStartRef.current !== null) {
+        // sudah tercatat sebagai episode keluar; cukup update status
+        report({ status: "keluar_halaman", isFocused: false, isIdle: false, isAway: true, isPracticum: false, isFullscreenExit: false });
+        return;
+      }
+      awayStartRef.current = Date.now();
+      setAwayStart(awayStartRef.current);
+      setAwayCount((c) => c + 1);
+      report({ status: "keluar_halaman", isFocused: false, isIdle: false, isAway: true, isPracticum: false, isFullscreenExit: false, awayCountDelta: 1 });
     };
     const onShow = () => {
-      if (isRecentInternalNav()) { setAwayStart(null); return; }
-      setAwayStart((start) => {
-        if (start) {
-          const dur = Math.max(1, Math.round((Date.now() - start) / 1000));
-          if (!practicumPauseRef.current) {
-            setAwayTotalSec((t) => t + dur);
-            const msg = `Kamu meninggalkan halaman selama ${formatDur(dur)}. Jangan pindah tab/aplikasi saat mengerjakan LKPD.`;
-            setReturnMsg(msg);
-            showViolationRef.current("Peringatan: Meninggalkan Halaman", msg, "warn");
-            report({ status: "aktif", isFocused: true, isIdle: false, isAway: false, isPracticum: false, isFullscreenExit: false, awaySecondsDelta: dur });
-          } else {
-            report({ status: "praktikum", isFocused: true, isIdle: false, isAway: false, isPracticum: true, isFullscreenExit: false });
-          }
+      if (isRecentInternalNav()) { awayStartRef.current = null; setAwayStart(null); return; }
+      const start = awayStartRef.current;
+      if (start) {
+        awayStartRef.current = null;
+        setAwayStart(null);
+        const dur = Math.max(1, Math.round((Date.now() - start) / 1000));
+        if (!practicumPauseRef.current) {
+          setAwayTotalSec((t) => t + dur);
+          const msg = `Kamu meninggalkan halaman selama ${formatDur(dur)}. Jangan pindah tab/aplikasi saat mengerjakan LKPD.`;
+          setReturnMsg(msg);
+          showViolationRef.current("Peringatan: Meninggalkan Halaman", msg, "warn");
+          report({ status: "aktif", isFocused: true, isIdle: false, isAway: false, isPracticum: false, isFullscreenExit: false, awaySecondsDelta: dur });
         } else {
-          report({ status: practicumPauseRef.current ? "praktikum" : "aktif", isFocused: true, isIdle: false, isAway: false, isPracticum: practicumPauseRef.current, isFullscreenExit: false });
+          report({ status: "praktikum", isFocused: true, isIdle: false, isAway: false, isPracticum: true, isFullscreenExit: false });
         }
-        return null;
-      });
+      } else {
+        report({ status: practicumPauseRef.current ? "praktikum" : "aktif", isFocused: true, isIdle: false, isAway: false, isPracticum: practicumPauseRef.current, isFullscreenExit: false });
+      }
     };
     const onVis = () => { if (document.hidden) onHide(); else onShow(); };
     const onBlur = () => { if (!document.hidden) onHide(); };
