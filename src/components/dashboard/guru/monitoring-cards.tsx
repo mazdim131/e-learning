@@ -85,6 +85,11 @@ export function MonitoringCards() {
   ];
   const ket = data?.ketuntasan ?? { percent: 0, done: 0, total: 0 };
   const rows = data?.rows ?? [];
+  const [page, setPage] = React.useState(1);
+  const pageSize = 5;
+  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pagedRows = rows.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -164,7 +169,7 @@ export function MonitoringCards() {
             <tbody className="divide-y divide-[#EFEAE2]">
               {rows.length === 0 ? (
                 <tr><td colSpan={6} className="px-3 py-8 text-center text-sm text-[#8A9490]">Belum ada data murid.</td></tr>
-              ) : rows.map((r) => {
+              ) : pagedRows.map((r) => {
                 const meta = STATUS_META[r.status];
                 return (
                   <tr key={r.studentId} className="hover:bg-[#FAFAF8]">
@@ -193,6 +198,33 @@ export function MonitoringCards() {
             </tbody>
           </table>
         </div>
+
+        {rows.length > 0 ? (
+          <div className="mt-4 flex flex-col gap-3 border-t border-[#E7E2D9] pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-[#6B7280]">
+              Menampilkan {(safePage - 1) * pageSize + 1}–{Math.min(safePage * pageSize, rows.length)} dari {rows.length} murid
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={safePage <= 1}
+                className="rounded-lg border border-[#E7E2D9] px-3 py-1.5 text-xs font-medium text-[#374151] hover:bg-[#FAF8F4] disabled:opacity-40"
+              >
+                Sebelumnya
+              </button>
+              <span className="text-xs text-[#6B7280]">Halaman {safePage} / {totalPages}</span>
+              <button
+                type="button"
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                disabled={safePage >= totalPages}
+                className="rounded-lg border border-[#E7E2D9] px-3 py-1.5 text-xs font-medium text-[#374151] hover:bg-[#FAF8F4] disabled:opacity-40"
+              >
+                Berikutnya
+              </button>
+            </div>
+          </div>
+        ) : null}
       </section>
     </div>
   );

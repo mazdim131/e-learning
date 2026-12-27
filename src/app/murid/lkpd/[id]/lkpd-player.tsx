@@ -484,52 +484,54 @@ export default function LkpdPlayer({ user, kelas = "", kelompok = "", classId = 
   return (
     <main className={isLkpd1Screen1Locked ? "bg-[#FAF8F4] lg:h-[calc(100dvh-72px)] lg:overflow-hidden" : "min-h-dvh bg-[#FAF8F4]"}>
       <div className={isLkpd1Screen1Locked ? "mx-auto flex h-full max-w-6xl flex-col px-4 py-3 sm:px-6 lg:py-4" : "mx-auto max-w-5xl px-4 py-5 sm:px-6"}>
-        {/* top bar */}
-        <div className={`sticky top-[50px] z-30 flex flex-col gap-3 rounded-2xl border border-[#E7E2D9] bg-white/95 backdrop-blur p-4 shadow-sm sm:top-[5 q0px] sm:flex-row sm:items-center sm:justify-between ${isLkpd1Screen1Locked ? "shrink-0" : ""}`}>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              {/* <Link href={`/murid/lkpd/${lkpdId}`} onClick={markInternalNav} className="inline-flex items-center gap-1 text-sm text-[#6B7280] hover:text-[#0F766E]"><ArrowLeft className="size-4" /> Area LKPD</Link> */}
-              {/* <span className="text-[#D1D5DB]">/</span> */}
-              <span className="text-sm font-medium text-[#1F2937]">LKPD {meta.order} — {meta.title}</span>
+        {/* top bar + progress (sticky) */}
+        <div className={`sticky top-[60px] z-30 sm:top-[64px] ${isLkpd1Screen1Locked ? "shrink-0" : ""}`}>
+          <div className="flex flex-col gap-3 rounded-2xl border border-[#E7E2D9] bg-white/95 p-4 shadow-sm backdrop-blur sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                {/* <Link href={`/murid/lkpd/${lkpdId}`} onClick={markInternalNav} className="inline-flex items-center gap-1 text-sm text-[#6B7280] hover:text-[#0F766E]"><ArrowLeft className="size-4" /> Area LKPD</Link> */}
+                {/* <span className="text-[#D1D5DB]">/</span> */}
+                <span className="text-sm font-medium text-[#1F2937]">LKPD {meta.order} — {meta.title}</span>
+              </div>
+              <p className="mt-1 text-xs text-[#737A80]">{user.name}</p>
             </div>
-            <p className="mt-1 text-xs text-[#737A80]">{user.name}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${warn2Min ? "bg-amber-100 text-amber-800" : "bg-[#F3EFE6] text-[#6B7280]"}`}>
+                <Clock className="size-3.5" /> {Math.floor(timerSec / 60)}:{String(timerSec % 60).padStart(2, "0")}
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2.5 py-1 text-[11px] font-semibold text-[#0F766E]">
+                {saveStatus === "saving" ? <LoaderCircle className="size-3.5 animate-spin" /> : <Save className="size-3.5" />} {saveStatus === "saving" ? "Menyimpan..." : savedAt ? "Tersimpan" : "Siap"}
+              </span>
+              {/* <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF4FF] px-2.5 py-1 text-[11px] font-semibold text-[#316DE1]">
+                <Eye className="size-3.5" /> Keluar tab: {awayCount}x
+              </span> */}
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${warn2Min ? "bg-amber-100 text-amber-800" : "bg-[#F3EFE6] text-[#6B7280]"}`}>
-              <Clock className="size-3.5" /> {Math.floor(timerSec / 60)}:{String(timerSec % 60).padStart(2, "0")}
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2.5 py-1 text-[11px] font-semibold text-[#0F766E]">
-              {saveStatus === "saving" ? <LoaderCircle className="size-3.5 animate-spin" /> : <Save className="size-3.5" />} {saveStatus === "saving" ? "Menyimpan..." : savedAt ? "Tersimpan" : "Siap"}
-            </span>
-            {/* <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF4FF] px-2.5 py-1 text-[11px] font-semibold text-[#316DE1]">
-              <Eye className="size-3.5" /> Keluar tab: {awayCount}x
-            </span> */}
-          </div>
-        </div>
 
-        {/* notices */}
-        {/* {returnMsg ? (
-          <div className={`mt-3 rounded-xl border border-amber-200 bg-[#FFFBEB] px-4 py-3 text-sm text-amber-800 ${isLkpd1Screen1Locked ? "shrink-0" : ""}`}>
-            <div className="flex items-start gap-2"><AlertTriangle className="mt-0.5 size-4 shrink-0" /><div><p className="font-medium">Kembali ke halaman</p><p>{returnMsg}</p></div></div>
-          </div>
-        ) : null}
-        {idleMsg ? (
-          <div className={`mt-3 rounded-xl border border-amber-200 bg-[#FFFBEB] px-4 py-3 text-sm text-amber-800 ${isLkpd1Screen1Locked ? "shrink-0" : ""}`}>{idleMsg}</div>
-        ) : null}
-        {ctrlWarn ? (
-          <div className={`mt-3 rounded-xl border border-amber-200 bg-[#FFFBEB] px-4 py-3 text-sm text-amber-800 ${isLkpd1Screen1Locked ? "shrink-0" : ""}`}>
-            <div className="flex items-start gap-2"><AlertTriangle className="mt-0.5 size-4 shrink-0" /><p>{ctrlWarn}</p></div>
-          </div>
-        ) : null} */}
+          {/* notices */}
+          {/* {returnMsg ? (
+            <div className={`mt-3 rounded-xl border border-amber-200 bg-[#FFFBEB] px-4 py-3 text-sm text-amber-800 ${isLkpd1Screen1Locked ? "shrink-0" : ""}`}>
+              <div className="flex items-start gap-2"><AlertTriangle className="mt-0.5 size-4 shrink-0" /><div><p className="font-medium">Kembali ke halaman</p><p>{returnMsg}</p></div></div>
+            </div>
+          ) : null}
+          {idleMsg ? (
+            <div className={`mt-3 rounded-xl border border-amber-200 bg-[#FFFBEB] px-4 py-3 text-sm text-amber-800 ${isLkpd1Screen1Locked ? "shrink-0" : ""}`}>{idleMsg}</div>
+          ) : null}
+          {ctrlWarn ? (
+            <div className={`mt-3 rounded-xl border border-amber-200 bg-[#FFFBEB] px-4 py-3 text-sm text-amber-800 ${isLkpd1Screen1Locked ? "shrink-0" : ""}`}>
+              <div className="flex items-start gap-2"><AlertTriangle className="mt-0.5 size-4 shrink-0" /><p>{ctrlWarn}</p></div>
+            </div>
+          ) : null} */}
 
-        {/* progress */}
-        <div className={`mt-4 flex gap-2 overflow-x-auto pb-1 ${isLkpd1Screen1Locked ? "shrink-0" : ""}`}>
-          {SCREENS.map((s, i) => (
-            <button key={s.id} onClick={() => { if (i <= screen) { persist({ screen: i }); setScreen(i); setTimerSec((SCREENS[i].durationMin ?? 5) * 60); if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" }); } }}
-              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium border ${i === screen ? "bg-[#0F766E] text-white border-[#0F766E]" : i < screen ? "bg-[#ECFDF5] text-[#0F766E] border-[#CFE8D8]" : "bg-white text-[#6B7280] border-[#E7E2D9]"}`}>
-              {s.label}
-            </button>
-          ))}
+          {/* progress */}
+          <div className={`mt-[10px] flex gap-2 overflow-x-auto rounded-xl bg-[#FAF8F4]/95 px-1 py-2 backdrop-blur ${isLkpd1Screen1Locked ? "shrink-0" : ""}`}>
+            {SCREENS.map((s, i) => (
+              <button key={s.id} onClick={() => { if (i <= screen) { persist({ screen: i }); setScreen(i); setTimerSec((SCREENS[i].durationMin ?? 5) * 60); if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" }); } }}
+                className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium border ${i === screen ? "bg-[#0F766E] text-white border-[#0F766E]" : i < screen ? "bg-[#ECFDF5] text-[#0F766E] border-[#CFE8D8]" : "bg-white text-[#6B7280] border-[#E7E2D9]"}`}>
+                {s.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* screen content */}
