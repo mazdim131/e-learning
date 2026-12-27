@@ -20,6 +20,7 @@ export type DbStudent = {
   id: string;
   loginId: string;
   fullName: string;
+  anonCode: string;
   isActive: boolean;
   classId: string;
   className: string;
@@ -45,6 +46,7 @@ type StudentView = DbStudent & StudentMeta;
 type StudentForm = {
   loginId: string;
   fullName: string;
+  anonCode: string;
   group: string;
   consent: boolean;
   classId: string;
@@ -246,7 +248,7 @@ function exportPdf(data: SpeedGraderData, scoresMap: ScoresMap) {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
   function emptyForm(): StudentForm {
-    return { loginId: "", fullName: "", group: "", consent: false, classId: "" };
+    return { loginId: "", fullName: "", anonCode: "", group: "", consent: false, classId: "" };
   }
 
   function loadSessions() {
@@ -384,6 +386,7 @@ function exportPdf(data: SpeedGraderData, scoresMap: ScoresMap) {
       setForm({
         loginId: student.loginId,
         fullName: student.fullName,
+        anonCode: student.anonCode ?? "",
         group: student.groupName || (student.group === "-" ? "" : student.group),
         consent: student.consent,
         classId: student.classId ?? "",
@@ -402,6 +405,7 @@ function exportPdf(data: SpeedGraderData, scoresMap: ScoresMap) {
       e.preventDefault();
       const loginId = form.loginId.trim();
       const fullName = form.fullName.trim();
+      const anonCode = form.anonCode.trim();
       const group = form.group.trim();
       const classId = form.classId;
 
@@ -415,7 +419,7 @@ function exportPdf(data: SpeedGraderData, scoresMap: ScoresMap) {
 
       try {
         if (editingId) {
-          const res = await updateStudentAction({ id: editingId, loginId, fullName, classId, groupName: group });
+          const res = await updateStudentAction({ id: editingId, loginId, fullName, anonCode, classId, groupName: group });
           if (!res.ok) {
             setFormError(res.error);
             return;
@@ -428,7 +432,7 @@ function exportPdf(data: SpeedGraderData, scoresMap: ScoresMap) {
           });
           setModalOpen(false);
         } else {
-          const res = await createStudentAction({ loginId, fullName, classId, groupName: group });
+          const res = await createStudentAction({ loginId, fullName, anonCode, classId, groupName: group });
           if (!res.ok) {
             setFormError(res.error);
             return;
@@ -601,6 +605,7 @@ function exportPdf(data: SpeedGraderData, scoresMap: ScoresMap) {
                 <tr>
                   <th className="px-6 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">ID Login</th>
                   <th className="px-6 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">Nama Murid</th>
+                  <th className="px-6 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">Kode Anonim</th>
                   <th className="px-6 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">Kelas</th>
                   <th className="px-6 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">Kelompok</th>
                   <th className="px-6 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">Persetujuan Orang Tua</th>
@@ -610,7 +615,7 @@ function exportPdf(data: SpeedGraderData, scoresMap: ScoresMap) {
               <tbody className="divide-y divide-[#E7E2D9] bg-white">
                 {filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-6 py-10 text-center text-sm text-[#6B7280]">
+                    <td colSpan={7} className="px-6 py-10 text-center text-sm text-[#6B7280]">
                       {rows.length === 0
                         ? "Belum ada data murid. Klik \"Tambah Murid\" untuk menambahkan."
                         : "Tidak ada murid yang cocok dengan filter."}
@@ -621,6 +626,7 @@ function exportPdf(data: SpeedGraderData, scoresMap: ScoresMap) {
                     <tr key={student.id} className="hover:bg-[#FAF8F4]/60">
                       <td className="px-6 py-4 font-mono text-sm font-bold text-[#1F2937]">{student.loginId}</td>
                       <td className="px-6 py-4 text-sm font-semibold text-[#1F2937]">{student.fullName}</td>
+                      <td className="px-6 py-4 text-sm text-[#6B7280]">{student.anonCode || "-"}</td>
                       <td className="px-6 py-4 text-sm text-[#6B7280]">{student.className || "-"}</td>
                       <td className="px-6 py-4 text-sm text-[#6B7280]">{student.group}</td>
                       <td className="px-6 py-4">
@@ -732,6 +738,19 @@ function exportPdf(data: SpeedGraderData, scoresMap: ScoresMap) {
                     value={form.fullName}
                     onChange={(e) => setForm((p) => ({ ...p, fullName: e.target.value }))}
                     placeholder="Nama murid"
+                    className="w-full rounded-xl border border-[#E7E2D9] bg-[#FAF8F4] px-4 py-2.5 text-sm text-[#1F2937] outline-none placeholder:text-[#6B7280] focus:border-[#0F766E]"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="student-anon" className="mb-1.5 block text-xs font-medium text-[#6B7280]">
+                    Kode Anon
+                  </label>
+                  <input
+                    id="student-anon"
+                    value={form.anonCode}
+                    onChange={(e) => setForm((p) => ({ ...p, anonCode: e.target.value }))}
+                    placeholder="Contoh: 102"
                     className="w-full rounded-xl border border-[#E7E2D9] bg-[#FAF8F4] px-4 py-2.5 text-sm text-[#1F2937] outline-none placeholder:text-[#6B7280] focus:border-[#0F766E]"
                   />
                 </div>

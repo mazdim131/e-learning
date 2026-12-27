@@ -25,6 +25,7 @@ model User {
   schoolId        BigInt?  @map("school_id")
   fullName        String   @map("full_name") @db.VarChar(150)
   loginId         String   @unique @map("login_id") @db.VarChar(100)
+  anonCode        String?  @unique @map("anon_code") @db.VarChar(50)
   pinHash         String   @map("pin_hash") @db.VarChar(255)
   role            String
   permissionLevel String   @default("standard") @map("permission_level")

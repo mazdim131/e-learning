@@ -9,6 +9,7 @@ export type StudentRow = {
   id: string; // db id
   loginId: string;
   fullName: string;
+  anonCode: string;
   isActive: boolean;
   classId: string;
   className: string;
@@ -32,7 +33,7 @@ export async function listStudentsAction(): Promise<ActionResult<StudentRow[]>> 
       ...(teacher.schoolId ? { OR: [{ schoolId: teacher.schoolId }, { schoolId: null }] } : {}),
     },
     select: {
-      id: true, loginId: true, fullName: true, isActive: true,
+      id: true, loginId: true, fullName: true, anonCode: true, isActive: true,
       classMemberships: { select: { classId: true, groupName: true, class: { select: { name: true } } }, take: 1 },
     },
     orderBy: { createdAt: "desc" },
@@ -44,6 +45,7 @@ export async function listStudentsAction(): Promise<ActionResult<StudentRow[]>> 
       id: s.id.toString(),
       loginId: s.loginId,
       fullName: s.fullName,
+      anonCode: s.anonCode ?? "",
       isActive: s.isActive,
       classId: s.classMemberships[0]?.classId.toString() ?? "",
       className: s.classMemberships[0]?.class.name ?? "",
@@ -73,6 +75,7 @@ async function setStudentClass(studentId: bigint, classId: bigint | null, groupN
 export async function createStudentAction(input: {
   loginId: string;
   fullName: string;
+  anonCode?: string;
   classId?: string;
   groupName?: string;
 }): Promise<ActionResult<{ student: StudentRow; pin: string }>> {
@@ -80,6 +83,7 @@ export async function createStudentAction(input: {
 
   const loginId = clean(input.loginId, 100);
   const fullName = clean(input.fullName, 150);
+  const anonCode = clean(input.anonCode ?? "", 50);
   const groupName = clean(input.groupName ?? "", 100);
 
   if (!loginId || !fullName) {
@@ -96,6 +100,12 @@ export async function createStudentAction(input: {
   if (existing) {
     return { ok: false, error: "ID login sudah digunakan. Gunakan ID lain." };
   }
+  if (anonCode) {
+    const existingAnon = await prisma.user.findUnique({ where: { anonCode }, select: { id: true } });
+    if (existingAnon) {
+      return { ok: false, error: "Kode anonim sudah digunakan. Gunakan kode lain." };
+    }
+  }
 
   const pin = generatePin(6);
   const pinHash = hashPin(pin);
@@ -104,12 +114,13 @@ export async function createStudentAction(input: {
     data: {
       loginId,
       fullName,
+      anonCode: anonCode || null,
       pinHash,
       role: "student",
       schoolId: teacher.schoolId,
       isActive: true,
     },
-    select: { id: true, loginId: true, fullName: true, isActive: true },
+    select: { id: true, loginId: true, fullName: true, anonCode: true, isActive: true },
   });
 
   if (classRes.data) {
@@ -126,6 +137,7 @@ export async function createStudentAction(input: {
         id: student.id.toString(),
         loginId: student.loginId,
         fullName: student.fullName,
+        anonCode: student.anonCode ?? "",
         isActive: student.isActive,
         classId: classRes.data?.id.toString() ?? "",
         className: classRes.data?.name ?? "",
@@ -140,6 +152,7 @@ export async function updateStudentAction(input: {
   id: string;
   loginId: string;
   fullName: string;
+  anonCode?: string;
   classId?: string;
   groupName?: string;
 }): Promise<ActionResult<StudentRow>> {
@@ -148,6 +161,7 @@ export async function updateStudentAction(input: {
   const id = clean(input.id, 30);
   const loginId = clean(input.loginId, 100);
   const fullName = clean(input.fullName, 150);
+  const anonCode = clean(input.anonCode ?? "", 50);
   const groupName = clean(input.groupName ?? "", 100);
 
   if (!id || !loginId || !fullName) {
@@ -182,11 +196,17 @@ export async function updateStudentAction(input: {
   if (duplicate && duplicate.id !== studentId) {
     return { ok: false, error: "ID login sudah digunakan." };
   }
+  if (anonCode) {
+    const dupAnon = await prisma.user.findUnique({ where: { anonCode }, select: { id: true } });
+    if (dupAnon && dupAnon.id !== studentId) {
+      return { ok: false, error: "Kode anonim sudah digunakan." };
+    }
+  }
 
   const updated = await prisma.user.update({
     where: { id: studentId },
-    data: { loginId, fullName },
-    select: { id: true, loginId: true, fullName: true, isActive: true },
+    data: { loginId, fullName, anonCode: anonCode || null },
+    select: { id: true, loginId: true, fullName: true, anonCode: true, isActive: true },
   });
 
   await setStudentClass(studentId, classRes.data?.id ?? null, groupName);
@@ -200,6 +220,7 @@ export async function updateStudentAction(input: {
       id: updated.id.toString(),
       loginId: updated.loginId,
       fullName: updated.fullName,
+      anonCode: updated.anonCode ?? "",
       isActive: updated.isActive,
       classId: classRes.data?.id.toString() ?? "",
       className: classRes.data?.name ?? "",
