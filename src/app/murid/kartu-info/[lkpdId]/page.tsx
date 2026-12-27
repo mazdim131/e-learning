@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { toYouTubeEmbedUrl } from "@/lib/content/youtube";
 import { ArrowLeft, BookOpen, ExternalLink, FlaskConical, PlayCircle, ShieldCheck } from "lucide-react";
 import { requireRole } from "@/lib/auth/server";
 import { getLkpdById } from "@/lib/content/lkpd";
@@ -10,8 +11,7 @@ export const instant = false;
 
 function safeEmbed(url: string) {
   // Only allow https youtube embeds; fallback to about:blank.
-  if (/^https:\/\/(www\.)?youtube\.com\/embed\/[A-Za-z0-9_-]+/.test(url)) return url;
-  return "about:blank";
+  return toYouTubeEmbedUrl(url) ?? "about:blank";
 }
 
 export default async function KartuInfoPage({ params }: { params: Promise<{ lkpdId: string }> }) {

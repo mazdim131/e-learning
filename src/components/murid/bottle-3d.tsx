@@ -213,8 +213,10 @@ export function Bottle3D({
     };
     renderer.domElement.addEventListener("webglcontextlost", onContextLost);
 
-    mount.innerHTML = "";
-    mount.appendChild(renderer.domElement);
+    // Node ini milik React: jangan pakai innerHTML. Hanya append canvas milik Three.js.
+    if (renderer.domElement.parentNode !== mount) {
+      mount.appendChild(renderer.domElement);
+    }
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
@@ -398,7 +400,9 @@ export function Bottle3D({
     window.addEventListener("resize", onResize);
 
     let t = 0;
+    let disposed = false;
     const animate = () => {
+      if (disposed) return;
       frameRef.current = requestAnimationFrame(animate);
       t += 0.035;
       for (const b of bubbles) {
@@ -410,15 +414,15 @@ export function Bottle3D({
     animate();
 
     return () => {
+      disposed = true;
       cancelAnimationFrame(frameRef.current);
       window.removeEventListener("resize", onResize);
       el.removeEventListener("pointerdown", onDown);
       el.removeEventListener("pointerup", onUp);
       el.removeEventListener("pointerleave", onUp);
-      el.removeEventListener("webglcontextlost", onContextLost);
+      renderer.domElement.removeEventListener("webglcontextlost", onContextLost);
       controls.removeEventListener("change", onChange);
       controls.dispose();
-      renderer.dispose();
       scene.traverse((obj) => {
         const mesh = obj as THREE.Mesh;
         if (mesh.geometry) mesh.geometry.dispose();
@@ -427,7 +431,13 @@ export function Bottle3D({
         else mat?.dispose();
       });
       labelTex.dispose();
-      mount.innerHTML = "";
+      renderer.forceContextLoss();
+      renderer.dispose();
+      if (renderer.domElement.parentNode) {
+        renderer.domElement.parentNode.removeChild(renderer.domElement);
+      }
+      if (controlsRef.current === controls) controlsRef.current = null;
+      if (cameraRef.current === camera) cameraRef.current = null;
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [brand, compositionKey, show2D]);

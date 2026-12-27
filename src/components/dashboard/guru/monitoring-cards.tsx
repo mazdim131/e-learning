@@ -5,8 +5,10 @@ import * as React from "react";
 type SessionProgress = { key: string; label: string; percent: number; done: number; total: number };
 type MonitoringRow = {
   studentId: string; name: string; loginId: string; kelas: string; kelompok: string; sesi: string;
+  lkpdId?: string | null; screen?: number | null;
   status: "belum_masuk" | "aktif" | "idle" | "tidak_ada_respon" | "keluar_halaman" | "keluar_fullscreen" | "praktikum";
   keluarHalaman: number; durasiOffPageDetik: number; lastSeenAt: string | null;
+  updatedAt?: string | null;
 };
 type MonitoringData = { sessions: SessionProgress[]; ketuntasan: { percent: number; done: number; total: number }; rows: MonitoringRow[]; totalStudents: number; generatedAt: string };
 

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import KelasSesiClient, { type DbStudent } from "./kelas-sesi-client";
 import { ClassManager, type ClassRow } from "./class-manager";
 import { getSessionControlsAction } from "./session-actions";
+import { ExportProgressButtons } from "./export-progress";
 
 export const instant = false;
 
@@ -63,6 +64,7 @@ export default async function KelasSesiPage() {
   return (
     <div className="space-y-6">
       <KelasSesiClient initialStudents={students} classes={classes} dbError={dbError} initialSessionControls={sessionControls} />
+      <ExportProgressButtons />
       <ClassManager initialClasses={classes} />
     </div>
   );

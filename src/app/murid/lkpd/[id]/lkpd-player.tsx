@@ -464,12 +464,14 @@ export default function LkpdPlayer({ user, kelas = "", kelompok = "", classId = 
     setScreen(next);
     setTimerSec((SCREENS[next].durationMin ?? 5) * 60);
     setReturnMsg(null);
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
   }
   function goPrev() {
     const prev = Math.max(0, screen - 1);
     persist({ screen: prev });
     setScreen(prev);
     setTimerSec((SCREENS[prev].durationMin ?? 5) * 60);
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   if (!content) {
@@ -483,7 +485,7 @@ export default function LkpdPlayer({ user, kelas = "", kelompok = "", classId = 
     <main className={isLkpd1Screen1Locked ? "bg-[#FAF8F4] lg:h-[calc(100dvh-72px)] lg:overflow-hidden" : "min-h-dvh bg-[#FAF8F4]"}>
       <div className={isLkpd1Screen1Locked ? "mx-auto flex h-full max-w-6xl flex-col px-4 py-3 sm:px-6 lg:py-4" : "mx-auto max-w-5xl px-4 py-5 sm:px-6"}>
         {/* top bar */}
-        <div className={`flex flex-col gap-3 rounded-2xl border border-[#E7E2D9] bg-white p-4 sm:flex-row sm:items-center sm:justify-between ${isLkpd1Screen1Locked ? "shrink-0" : ""}`}>
+        <div className={`sticky top-[50px] z-30 flex flex-col gap-3 rounded-2xl border border-[#E7E2D9] bg-white/95 backdrop-blur p-4 shadow-sm sm:top-[5 q0px] sm:flex-row sm:items-center sm:justify-between ${isLkpd1Screen1Locked ? "shrink-0" : ""}`}>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               {/* <Link href={`/murid/lkpd/${lkpdId}`} onClick={markInternalNav} className="inline-flex items-center gap-1 text-sm text-[#6B7280] hover:text-[#0F766E]"><ArrowLeft className="size-4" /> Area LKPD</Link> */}
@@ -523,7 +525,7 @@ export default function LkpdPlayer({ user, kelas = "", kelompok = "", classId = 
         {/* progress */}
         <div className={`mt-4 flex gap-2 overflow-x-auto pb-1 ${isLkpd1Screen1Locked ? "shrink-0" : ""}`}>
           {SCREENS.map((s, i) => (
-            <button key={s.id} onClick={() => { if (i <= screen) { persist({ screen: i }); setScreen(i); setTimerSec((SCREENS[i].durationMin ?? 5) * 60); } }}
+            <button key={s.id} onClick={() => { if (i <= screen) { persist({ screen: i }); setScreen(i); setTimerSec((SCREENS[i].durationMin ?? 5) * 60); if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" }); } }}
               className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium border ${i === screen ? "bg-[#0F766E] text-white border-[#0F766E]" : i < screen ? "bg-[#ECFDF5] text-[#0F766E] border-[#CFE8D8]" : "bg-white text-[#6B7280] border-[#E7E2D9]"}`}>
               {s.label}
             </button>

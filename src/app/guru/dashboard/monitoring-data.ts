@@ -11,10 +11,13 @@ export type MonitoringRow = {
   kelas: string;
   kelompok: string;
   sesi: string;
+  lkpdId?: string | null;
+  screen?: number | null;
   status: "belum_masuk" | "aktif" | "idle" | "tidak_ada_respon" | "keluar_halaman" | "keluar_fullscreen" | "praktikum";
   keluarHalaman: number;
   durasiOffPageDetik: number;
   lastSeenAt: string | null;
+  updatedAt?: string | null;
 };
 
 function isDemo(loginId: string, name: string) {
@@ -73,7 +76,7 @@ export async function getMonitoringData() {
   const total = filtered.length;
 
   const [presenceRows, completionRows, prePost] = await Promise.all([
-    ids.length ? prisma.$queryRawUnsafe<any[]>(`SELECT student_id, lkpd_id, screen, status, is_focused, is_idle, is_away, is_fullscreen_exit, is_practicum, away_count, away_total_seconds, last_seen_at FROM student_presence WHERE student_id = ANY($1::bigint[])`, ids) : Promise.resolve([]),
+    ids.length ? prisma.$queryRawUnsafe<any[]>(`SELECT student_id, lkpd_id, screen, status, is_focused, is_idle, is_away, is_fullscreen_exit, is_practicum, away_count, away_total_seconds, last_seen_at, updated_at FROM student_presence WHERE student_id = ANY($1::bigint[])`, ids) : Promise.resolve([]),
     ids.length ? prisma.$queryRawUnsafe<any[]>(`SELECT student_id, lkpd_id FROM lkpd_completions WHERE student_id = ANY($1::bigint[])`, ids) : Promise.resolve([]),
     ids.length ? prisma.assessmentAttempt.findMany({
       where: { studentId: { in: ids }, submittedAt: { not: null }, assessment: { phase: { in: ["pretest", "posttest"] } } },
@@ -123,10 +126,13 @@ export async function getMonitoringData() {
       kelas: s.classMemberships[0]?.class?.name ?? "-",
       kelompok: s.classMemberships[0]?.groupName ?? "-",
       sesi,
+      lkpdId: p?.lkpd_id ? String(p.lkpd_id) : null,
+      screen: typeof screenNum === "number" ? screenNum : null,
       status,
       keluarHalaman: Number(p?.away_count ?? 0),
       durasiOffPageDetik: Number(p?.away_total_seconds ?? 0),
       lastSeenAt: lastSeen ? lastSeen.toISOString() : null,
+      updatedAt: p?.updated_at ? new Date(p.updated_at).toISOString() : (lastSeen ? lastSeen.toISOString() : null),
     };
   });
 
