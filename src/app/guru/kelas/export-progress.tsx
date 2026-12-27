@@ -50,26 +50,27 @@ export function ExportProgressButtons() {
       doc.text(`Diekspor: ${new Date().toLocaleString("id-ID")}`, 14, 20);
 
       const head = [[
-        "ID Murid", "Nama", "Kelas", "Kelompok", "Pertemuan", "Layar",
-        "Status Aktif", "Waktu (dtk)", "CP Salah", "Keterangan", "Update At", "Offpage (dtk)"
+        "ID Murid", "Nama", "Kelompok", "Pertemuan", "Layar Terakhir",
+        "Keluar Halaman", "Total Detik Keluar", "Checkpoint Salah", "Status", "Ringkasan Aktivitas", "Updated At"
       ]];
 
       const body = rows.map((r) => {
         const pertemuan = r.lkpdId ? lkpdLabel(r.lkpdId) : (r.sesi?.split(" / ")[0] || "-");
         const layar = typeof r.screen === "number" ? String(r.screen) : (r.sesi?.match(/Layar\s+(\d+)/)?.[1] ?? "-");
+        const status = STATUS_LABEL[r.status] ?? r.status;
+        const ringkasan = `${status}${r.sesi ? ` • ${r.sesi}` : ""}${r.durasiOffPageDetik ? ` • off-page ${r.durasiOffPageDetik} dtk` : ""}`;
         return [
           r.loginId || r.studentId,
           r.name,
-          r.kelas || "-",
           r.kelompok || "-",
           pertemuan,
           layar,
-          STATUS_LABEL[r.status] ?? r.status,
-          "",
-          "",
-          STATUS_LABEL[r.status] ?? "",
-          r.updatedAt || r.lastSeenAt || "-",
+          String(r.keluarHalaman ?? 0),
           String(r.durasiOffPageDetik ?? 0),
+          "", // checkpoint salah belum ditrack
+          status,
+          ringkasan,
+          r.updatedAt || r.lastSeenAt || "-",
         ];
       });
 
@@ -96,7 +97,7 @@ export function ExportProgressButtons() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-base font-bold text-[#1F2937]">Export Data Progres Murid</h2>
-          <p className="mt-1 text-xs text-[#6B7280]">Unduh data progres murid (Pretest/Posttest/LKPD) dalam format PDF.</p>
+          <p className="mt-1 text-xs text-[#6B7280]">Unduh PDF progres murid (ID murid, nama, kelompok, pertemuan, layar terakhir, keluar halaman, total detik keluar, checkpoint salah, status, ringkasan aktivitas, updated at).</p>
           {err ? <p className="mt-1 text-xs text-red-600">{err}</p> : null}
         </div>
         <button
