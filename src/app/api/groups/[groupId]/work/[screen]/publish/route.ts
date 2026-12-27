@@ -9,7 +9,7 @@ export async function POST(_req: Request, ctx: { params: Promise<{ groupId: stri
   const { groupId, screen } = await ctx.params;
   const access = await getGroupAccess(user, groupId);
   if (!access) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  if (!access.isFiller) return NextResponse.json({ error: "Hanya pengisi kelompok atau guru yang boleh mengirim." }, { status: 403 });
+  if (!access.isMember && !access.isTeacher) return NextResponse.json({ error: "Hanya anggota kelompok atau guru yang boleh mengirim." }, { status: 403 });
 
   const existing = await prisma.groupWork.findUnique({ where: { groupId_screenKey: { groupId, screenKey: screen } } });
   if (!existing?.draft) return NextResponse.json({ error: "Belum ada draf untuk dikirim." }, { status: 400 });

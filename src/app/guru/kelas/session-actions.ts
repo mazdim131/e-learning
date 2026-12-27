@@ -11,8 +11,6 @@ const DEFAULTS: SessionControl[] = [
   { id: "lkpd-2", isOpen: true },
   { id: "lkpd-3", isOpen: true },
   { id: "lkpd-4", isOpen: false },
-  { id: "pretest", isOpen: true },
-  { id: "posttest", isOpen: false },
 ];
 
 async function ensureTable() {
@@ -55,6 +53,8 @@ export async function setSessionControlAction(input: { id: string; isOpen: boole
     json
   );
   revalidatePath("/guru/kelas");
+  revalidatePath("/murid", "layout");
   revalidatePath("/murid/dashboard");
+  revalidatePath("/murid/lkpd");
   return { ok: true as const };
 }

@@ -1,6 +1,7 @@
 ﻿"use client"
 
 import * as React from "react"
+import { createPortal } from "react-dom"
 import { useRouter } from "next/navigation"
 import { ArrowRight, Eye, EyeOff, LoaderCircle, Lock, ShieldCheck, User } from "lucide-react"
 
@@ -23,6 +24,7 @@ export function LoginForm({ className }: { className?: string }) {
   const [loading, setLoading] = React.useState(false)
   const [errors, setErrors] = React.useState<FormErrors>({})
   const [status, setStatus] = React.useState<string | null>(null)
+  const [popup, setPopup] = React.useState<{ title: string; message: string; tone: "success" | "danger" } | null>(null)
 
   const validate = () => {
     const next: FormErrors = {}
@@ -66,7 +68,9 @@ export function LoginForm({ className }: { className?: string }) {
         | null
 
       if (!res.ok || !data?.user?.role) {
-        setErrors({ form: data?.error || "ID pengguna atau PIN tidak sesuai." })
+        const msg = data?.error || "ID pengguna atau PIN tidak sesuai."
+        setErrors({ form: msg })
+        setPopup({ title: "Gagal Masuk", message: msg, tone: "danger" })
         return
       }
 
@@ -87,10 +91,13 @@ export function LoginForm({ className }: { className?: string }) {
       }
 
       setStatus("Berhasil masuk. Mengalihkan...")
+      setPopup({ title: "Berhasil Masuk", message: "Login berhasil. Kamu akan dialihkan...", tone: "success" })
       router.replace(destination)
       router.refresh()
     } catch {
-      setErrors({ form: "Tidak dapat terhubung ke server. Coba lagi." })
+      const msg = "Tidak dapat terhubung ke server. Coba lagi."
+      setErrors({ form: msg })
+      setPopup({ title: "Gagal Masuk", message: msg, tone: "danger" })
     } finally {
       setLoading(false)
     }
@@ -112,7 +119,9 @@ export function LoginForm({ className }: { className?: string }) {
         | null
 
       if (!res.ok || !data?.user?.role) {
-        setErrors({ form: "Gagal masuk mode uji coba. Coba lagi." })
+        const msg = "Gagal masuk mode uji coba. Coba lagi."
+        setErrors({ form: msg })
+        setPopup({ title: "Gagal Masuk", message: msg, tone: "danger" })
         return
       }
 
@@ -120,11 +129,15 @@ export function LoginForm({ className }: { className?: string }) {
       if (data.user.role === "murid" && typeof document !== "undefined" && !document.fullscreenElement) {
         try { await document.documentElement.requestFullscreen() } catch { /* ignored */ }
       }
-      setStatus(role === "murid" ? "Masuk sebagai murid uji coba..." : "Masuk sebagai guru contoh...")
+      const msg = role === "murid" ? "Berhasil masuk sebagai murid uji coba." : "Berhasil masuk sebagai guru contoh."
+      setStatus(msg)
+      setPopup({ title: "Berhasil Masuk", message: msg, tone: "success" })
       router.replace(destination)
       router.refresh()
     } catch {
-      setErrors({ form: "Tidak dapat terhubung ke server. Coba lagi." })
+      const msg = "Tidak dapat terhubung ke server. Coba lagi."
+      setErrors({ form: msg })
+      setPopup({ title: "Gagal Masuk", message: msg, tone: "danger" })
     } finally {
       setLoading(false)
     }
@@ -137,6 +150,20 @@ export function LoginForm({ className }: { className?: string }) {
         className
       )}
     >
+      {popup && typeof document !== "undefined"
+        ? createPortal(
+            <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/45 p-4" role="dialog" aria-modal="true">
+              <div className={`w-full max-w-sm rounded-2xl border ${popup.tone === "success" ? "border-emerald-200" : "border-red-200"} bg-white p-5 shadow-2xl`}>
+                <p className={`text-base font-semibold ${popup.tone === "success" ? "text-emerald-700" : "text-red-700"}`}>{popup.title}</p>
+                <p className="mt-2 text-sm text-[#374151]">{popup.message}</p>
+                <div className="mt-4 flex justify-end">
+                  <button type="button" onClick={() => setPopup(null)} className="rounded-xl bg-[#0F766E] px-4 py-2 text-sm font-semibold text-white hover:bg-[#115E59]">OK</button>
+                </div>
+              </div>
+            </div>,
+            document.body
+          )
+        : null}
       <div className="login-fade-up mb-4 flex h-11 w-11 items-center justify-center rounded-xl border border-[#CCFBF1] bg-[#F0FDFA]" style={{ animationDelay: "60ms" }}>
         <Lock className="h-[18px] w-[18px] text-[#0F766E]" aria-hidden="true" />
       </div>

@@ -15,7 +15,7 @@ export async function PUT(req: Request, ctx: { params: Promise<{ groupId: string
   const { groupId, screen } = await ctx.params;
   const access = await getGroupAccess(user, groupId);
   if (!access) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  if (!access.isFiller) return NextResponse.json({ error: "Hanya pengisi kelompok atau guru yang boleh mengedit draf." }, { status: 403 });
+  if (!access.isMember && !access.isTeacher) return NextResponse.json({ error: "Hanya anggota kelompok atau guru yang boleh mengedit draf." }, { status: 403 });
 
   let body: unknown;
   try { body = await req.json(); } catch { return NextResponse.json({ error: "Body JSON tidak valid" }, { status: 400 }); }

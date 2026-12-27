@@ -39,8 +39,8 @@ export async function GET(_req: Request, ctx: { params: Promise<{ groupId: strin
 
   if (!work) return NextResponse.json(base);
 
-  // Anggota non-pengisi (murid biasa) tidak boleh membaca draft
-  const canSeeDraft = access.isTeacher || access.isFiller;
+  // Anggota kelompok/guru boleh membaca draft
+  const canSeeDraft = access.isTeacher || access.isMember || access.isFiller;
   return NextResponse.json({
     ...base,
     draft: canSeeDraft ? work.draft : null,

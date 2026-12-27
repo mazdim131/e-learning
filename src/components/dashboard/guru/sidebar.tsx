@@ -13,6 +13,7 @@ import {
   LogOut,
   LoaderCircle,
   SlidersHorizontal,
+  FileText,
 } from "lucide-react"
 
 import { useRole } from "@/components/auth/role-context"
@@ -47,7 +48,8 @@ export function GuruSidebar() {
 
   const navItems: NavItem[] = [
     { label: "Pemantauan", href: "/guru/dashboard", icon: LayoutDashboard },
-    { label: "Modul & Materi", href: "/guru/modul", icon: BookOpen },
+    { label: "Edit LKPD", href: "/guru/modul", icon: BookOpen },
+    { label: "Kartu Info", href: "/guru/kartu-info", icon: FileText },
     { label: "Tugas & Assessment", href: "/guru/tugas", icon: ListChecks, hidden: true },
     { label: "Kelas & Sesi", href: "/guru/kelas", icon: SlidersHorizontal },
     { label: "Tes Ennis", href: "/guru/tes-ennis", icon: ClipboardCheck },

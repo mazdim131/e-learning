@@ -1,9 +1,8 @@
 import { ClassOverview } from "@/components/dashboard/guru/class-overview";
-import { PerformanceChart } from "@/components/dashboard/guru/performance-chart";
 import { QuickActions } from "@/components/dashboard/guru/quick-actions";
 // import { ResearchShareCard } from "@/components/dashboard/guru/research-share-card"
 import { StatCards } from "@/components/dashboard/guru/stat-cards";
-import { ViolationMonitor } from "@/components/dashboard/guru/violation-monitor";
+import { MonitoringCards } from "@/components/dashboard/guru/monitoring-cards";
 
 export const instant = false;
 
@@ -27,25 +26,16 @@ export default async function GuruDashboardPage() {
 
       <StatCards />
 
-      <div className="grid gap-4 sm:gap-6 xl:grid-cols-3">
-        <div className="min-w-0 xl:col-span-2">
-          <PerformanceChart />
-        </div>
-        <div className="min-w-0">
-          <ClassOverview />
-        </div>
-      </div>
+      <MonitoringCards />
 
       <div className="grid gap-4 sm:gap-6 xl:grid-cols-3">
         <div className="min-w-0 xl:col-span-2">
           <QuickActions />
         </div>
         <div className="min-w-0 space-y-4 sm:space-y-6">
-          {/* <ResearchShareCard /> */}
+          <ClassOverview />
         </div>
       </div>
-
-      <ViolationMonitor />
     </div>
   );
 }

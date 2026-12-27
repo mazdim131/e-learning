@@ -3,13 +3,23 @@
 import * as React from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Eye, PauseCircle, PlayCircle, Save, ShieldCheck, AlertTriangle, LoaderCircle, Maximize2 } from "lucide-react";
-import { getLkpdById, LKPD_1, LKPD_2, LKPD_3, LKPD_4, LKPD_SCREENS, type Checkpoint, type LkpdMeta } from "@/lib/content/lkpd";
+import { getLkpdById, LKPD_SCREENS, type Checkpoint, type LkpdMeta, type LkpdScreen } from "@/lib/content/lkpd";
 import dynamic from "next/dynamic";
 import GroupProductsTable, { makeGroupId, parseProductsFromAnswers } from "@/components/lkpd/group-products-table";
 import GroupAdditivesTable from "@/components/lkpd/group-additives-table";
 import Lkpd1Screen2Organize from "@/components/lkpd/lkpd1-screen2-organize";
 import { parseAdditives, validateGroupProducts } from "@/lib/lkpd/parse-additives";
 import { validateAdditivesForProducts } from "@/lib/lkpd/additives";
+import { markLkpdCompletedAction } from "@/app/murid/presence-actions";
+
+function sendPresence(payload: Record<string, unknown>) {
+  void fetch("/api/murid/presence", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(payload),
+    keepalive: true,
+  }).catch(() => {});
+}
 const Bottle3D = dynamic(() => import("@/components/murid/bottle-3d").then(m => m.Bottle3D), { ssr: false, loading: () => <div className="rounded-2xl border border-[#DCEAE6] bg-white p-4 text-sm text-[#6B7280]">Memuat model 3D...</div> });
 const TurmericTest3D = dynamic(() => import("@/components/murid/turmeric-test-3d").then(m => m.TurmericTest3D), { ssr: false, loading: () => <div className="rounded-2xl border border-[#DCEAE6] bg-white p-4 text-sm text-[#6B7280]">Memuat simulasi 3D...</div> });
 const VapeAerosol3D = dynamic(() => import("@/components/murid/vape-aerosol-3d").then(m => m.VapeAerosol3D), { ssr: false, loading: () => <div className="rounded-2xl border border-[#DCEAE6] bg-white p-4 text-sm text-[#6B7280]">Memuat objek 3D...</div> });
@@ -22,12 +32,13 @@ type Props = {
   classId?: string;
   lkpdId: string;
   meta: LkpdMeta;
+  content?: any;
+  screens?: LkpdScreen[];
+  contentVersion?: number;
 };
 
 type Answers = Record<string, string>;
-type SaveState = { answers: Answers; screen: number; version: number; savedAt: string; consent: boolean; reflection: { fokus: string; gangguan: string; note: string } };
-
-const SCREENS = LKPD_SCREENS;
+type SaveState = { answers: Answers; screen: number; version: number; savedAt: string; consent: boolean; reflection: { fokus: string; gangguan: string; note: string }; versionLkpd?: number };
 
 const SCREEN_HEADERS: { kicker: string; title: string }[] = [
   { kicker: "Layar 0 dari 5 · Persiapan", title: "Yuk Kita Mulai" },
@@ -73,8 +84,9 @@ async function requestFullscreenSafe() {
   try { await document.documentElement.requestFullscreen(); } catch { /* ignored */ }
 }
 
-export default function LkpdPlayer({ user, kelas = "", kelompok = "", classId = "", lkpdId, meta }: Props) {
+export default function LkpdPlayer({ user, kelas = "", kelompok = "", classId = "", lkpdId, meta, content: contentProp, screens: screensProp, contentVersion }: Props) {
   const storageKey = keyOf(user.id, lkpdId);
+  const SCREENS = (screensProp && screensProp.length > 0 ? screensProp : LKPD_SCREENS) as LkpdScreen[];
   const [screen, setScreen] = React.useState(0);
   const [answers, setAnswers] = React.useState<Answers>({});
   const [consent, setConsent] = React.useState(false);
@@ -95,10 +107,61 @@ export default function LkpdPlayer({ user, kelas = "", kelompok = "", classId = 
   const [practicumPause, setPracticumPause] = React.useState(false);
   const [timerSec, setTimerSec] = React.useState((SCREENS[0].durationMin ?? 3) * 60);
   const [reflection, setReflection] = React.useState({ fokus: "", gangguan: "", note: "" });
+  const practicumPauseRef = React.useRef(false);
+  practicumPauseRef.current = practicumPause;
+  const screenRef = React.useRef(screen);
+  screenRef.current = screen;
 
-  const content = getLkpdById(lkpdId);
+  const content = (contentProp ?? getLkpdById(lkpdId)) as any;
   const lastCtrlAt = React.useRef(0);
+  const lastWarnAt = React.useRef(0);
   const latestRef = React.useRef<SaveState | null>(null);
+  const audioCtxRef = React.useRef<AudioContext | null>(null);
+  const fullscreenEnforcedRef = React.useRef(false);
+  const [violationPopup, setViolationPopup] = React.useState<{ title: string; message: string; tone: "warn" | "danger" } | null>(null);
+
+  const playAlarm = React.useCallback(() => {
+    try {
+      const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtxRef.current) audioCtxRef.current = new Ctx();
+      const ctx = audioCtxRef.current;
+      if (ctx.state === "suspended") { void ctx.resume().catch(() => {}); }
+      const now = ctx.currentTime;
+      const master = ctx.createGain();
+      master.connect(ctx.destination);
+      master.gain.setValueAtTime(0.0001, now);
+      master.gain.exponentialRampToValueAtTime(0.22, now + 0.01);
+      master.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+      // two short alarm beeps
+      [0, 0.18].forEach((offset, i) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = "square";
+        osc.frequency.setValueAtTime(i === 0 ? 880 : 740, now + offset);
+        g.gain.setValueAtTime(0.0001, now + offset);
+        g.gain.exponentialRampToValueAtTime(1, now + offset + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.14);
+        osc.connect(g);
+        g.connect(master);
+        osc.start(now + offset);
+        osc.stop(now + offset + 0.15);
+      });
+    } catch { /* audio unavailable */ }
+  }, []);
+  const playAlarmRef = React.useRef(playAlarm);
+  playAlarmRef.current = playAlarm;
+
+  const showViolation = React.useCallback((title: string, message: string, tone: "warn" | "danger" = "danger") => {
+    const now = Date.now();
+    // small debounce to avoid double-fire (e.g. blur + visibilitychange)
+    if (now - lastWarnAt.current < 800) return;
+    lastWarnAt.current = now;
+    playAlarm();
+    setViolationPopup({ title, message, tone });
+  }, [playAlarm]);
+  const showViolationRef = React.useRef(showViolation);
+  showViolationRef.current = showViolation;
 
   // load
   React.useEffect(() => {
@@ -115,6 +178,17 @@ export default function LkpdPlayer({ user, kelas = "", kelompok = "", classId = 
         setSavedAt(parsed.savedAt ?? null);
         setConsent(!!parsed.consent);
         if (parsed.reflection) setReflection(parsed.reflection);
+        if (nextScreen > 0) {
+          fullscreenEnforcedRef.current = true;
+          if (typeof document !== "undefined" && !document.fullscreenElement) {
+            playAlarmRef.current();
+            setViolationPopup({
+              title: "Mode Fullscreen Diperlukan",
+              message: "Saat mengerjakan LKPD kamu harus dalam mode fullscreen. Klik \"Saya Mengerti\" untuk masuk fullscreen.",
+              tone: "warn",
+            });
+          }
+        }
       }
     } catch { }
   }, [storageKey]);
@@ -128,18 +202,20 @@ export default function LkpdPlayer({ user, kelas = "", kelompok = "", classId = 
       savedAt: nowIso(),
       consent,
       reflection,
+      versionLkpd: contentVersion ?? 0,
       ...next,
     };
     const merged: SaveState = { ...payload, ...(next ?? {}) } as SaveState;
     merged.version = version + 1;
     merged.savedAt = nowIso();
+    if (merged.versionLkpd === undefined) merged.versionLkpd = contentVersion ?? 0;
     try { localStorage.setItem(storageKey, JSON.stringify(merged)); } catch { }
     latestRef.current = merged;
     setVersion(v => v + 1);
     setSavedAt(merged.savedAt);
     setSaveStatus("saved");
     setTimeout(() => setSaveStatus("idle"), 1200);
-  }, [answers, screen, version, consent, reflection, storageKey]);
+  }, [answers, screen, version, consent, reflection, storageKey, contentVersion]);
 
   // keep latest snapshot for unmount save
   React.useEffect(() => {
@@ -169,18 +245,39 @@ export default function LkpdPlayer({ user, kelas = "", kelompok = "", classId = 
 
   // visibility/blur tracking (ignore internal nav like Kartu Info)
   React.useEffect(() => {
+    const report = (payload: { status: "aktif" | "idle" | "keluar_halaman" | "keluar_fullscreen" | "praktikum" | "tidak_ada_respon"; isFocused: boolean; isIdle?: boolean; isAway?: boolean; isFullscreenExit?: boolean; isPracticum?: boolean; awaySecondsDelta?: number }) => {
+      sendPresence({ lkpdId, screen: screenRef.current, ...payload });
+    };
     const onHide = () => {
       if (isRecentInternalNav()) return;
-      setAwayStart(Date.now());
-      setAwayCount(c => c + 1);
+      if (practicumPauseRef.current) {
+        // praktikum: keluar halaman wajar tidak dihitung
+        report({ status: "praktikum", isFocused: false, isIdle: false, isAway: false, isPracticum: true, isFullscreenExit: false });
+        return;
+      }
+      setAwayStart((prev) => {
+        if (prev !== null) return prev; // already counting this away episode
+        setAwayCount((c) => c + 1);
+        return Date.now();
+      });
+      report({ status: "keluar_halaman", isFocused: false, isIdle: false, isAway: true, isPracticum: false, isFullscreenExit: false });
     };
     const onShow = () => {
       if (isRecentInternalNav()) { setAwayStart(null); return; }
-      setAwayStart(start => {
+      setAwayStart((start) => {
         if (start) {
           const dur = Math.max(1, Math.round((Date.now() - start) / 1000));
-          setAwayTotalSec(t => t + dur);
-          setReturnMsg(`Kamu meninggalkan halaman ${formatDur(dur)}. Tugasmu sekarang: ${SCREENS[screen].title}.`);
+          if (!practicumPauseRef.current) {
+            setAwayTotalSec((t) => t + dur);
+            const msg = `Kamu meninggalkan halaman selama ${formatDur(dur)}. Jangan pindah tab/aplikasi saat mengerjakan LKPD.`;
+            setReturnMsg(msg);
+            showViolationRef.current("Peringatan: Meninggalkan Halaman", msg, "warn");
+            report({ status: "aktif", isFocused: true, isIdle: false, isAway: false, isPracticum: false, isFullscreenExit: false, awaySecondsDelta: dur });
+          } else {
+            report({ status: "praktikum", isFocused: true, isIdle: false, isAway: false, isPracticum: true, isFullscreenExit: false });
+          }
+        } else {
+          report({ status: practicumPauseRef.current ? "praktikum" : "aktif", isFocused: true, isIdle: false, isAway: false, isPracticum: practicumPauseRef.current, isFullscreenExit: false });
         }
         return null;
       });
@@ -208,29 +305,87 @@ export default function LkpdPlayer({ user, kelas = "", kelompok = "", classId = 
       const idleMs = Date.now() - lastActivity;
       const limit = (lkpdId === "lkpd-2" && screen === 3) ? 3 * 60 * 1000 : 2 * 60 * 1000;
       if (idleMs >= limit) {
-        setIdleMsg(`Kamu tampak sedang jeda. Yuk lanjutkan lagi — langkah berikutnya: ${SCREENS[Math.min(5, screen + 1)]?.title ?? "selesaikan layar ini"}.`);
+        const msg = `Kamu tidak aktif cukup lama. Yuk lanjutkan mengerjakan LKPD — langkah saat ini: ${SCREENS[screen].title}.`;
+        setIdleMsg(msg);
         setIdleCount(c => c + 1);
         setLastActivity(Date.now());
+        showViolationRef.current("Peringatan: Tidak Aktif (Idle)", msg, "warn");
+        sendPresence({ lkpdId, screen: screenRef.current, status: "idle", isFocused: false, isIdle: true, isAway: false, isPracticum: false, isFullscreenExit: false });
       }
     }, 10000);
     return () => { events.forEach(e => window.removeEventListener(e, mark)); clearInterval(t); };
   }, [lastActivity, practicumPause, lkpdId, screen]);
 
-  // Ctrl/shortcut warning (non-punitive, debounced)
+  // Enforce fullscreen during LKPD work (after "Yuk Kita Mulai")
   React.useEffect(() => {
+    const onFsChange = () => {
+      if (!fullscreenEnforcedRef.current) return;
+      if (document.fullscreenElement) return;
+      if (document.hidden) return;
+      showViolationRef.current("Peringatan: Fullscreen Keluar", "Mode fullscreen wajib saat mengerjakan LKPD. Sistem akan mengembalikan ke fullscreen.", "warn");
+      sendPresence({ lkpdId, screen: screenRef.current, status: "keluar_fullscreen", isFocused: false, isIdle: false, isAway: false, isPracticum: practicumPauseRef.current, isFullscreenExit: true });
+      // Coba otomatis kembali fullscreen; jika diblokir browser, tombol "Saya Mengerti" akan memicu fullscreen.
+      void requestFullscreenSafe();
+    };
+    document.addEventListener("fullscreenchange", onFsChange);
+    return () => document.removeEventListener("fullscreenchange", onFsChange);
+  }, []);
+
+  // Presence heartbeat (untuk monitoring guru)
+  React.useEffect(() => {
+    const send = () => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      const status = practicumPauseRef.current ? "praktikum" : "aktif";
+      sendPresence({
+        lkpdId,
+        screen: screenRef.current,
+        status,
+        isFocused: true,
+        isIdle: false,
+        isAway: false,
+        isFullscreenExit: false,
+        isPracticum: practicumPauseRef.current,
+      });
+    };
+    const initial = window.setTimeout(send, 0);
+    const t = window.setInterval(send, 20000);
+    return () => { window.clearTimeout(initial); window.clearInterval(t); };
+  }, [lkpdId, screen, practicumPause]);
+
+  // Block copy/paste/cut/select-all shortcuts during LKPD work
+  React.useEffect(() => {
+    const blocked = new Set(["a", "c", "v", "x"]);
+    const labelOf = (key: string) =>
+      key === "a" ? "Ctrl+A (Select All)" : key === "c" ? "Ctrl+C (Copy)" : key === "v" ? "Ctrl+V (Paste)" : "Ctrl+X (Cut)";
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey)) return;
       const key = e.key.toLowerCase();
-      // ignore browser refresh/devtools common combos? still warn gently per instruction
-      const now = Date.now();
-      if (now - lastCtrlAt.current < 2500) return;
-      lastCtrlAt.current = now;
-      const label = key === "control" || key === "meta" ? "Ctrl" : `Ctrl+${key.toUpperCase()}`;
-      setCtrlWarn(`Shortcut ${label} terdeteksi — tetap fokus mengerjakan secara mandiri di halaman ini ya.`);
+      if (!blocked.has(key)) return;
+      e.preventDefault();
+      const label = labelOf(key);
+      setCtrlWarn(`Shortcut ${label} terdeteksi dan diblokir.`);
       window.setTimeout(() => setCtrlWarn(null), 2600);
+      showViolationRef.current("Pelanggaran: Shortcut Diblokir", `${label} tidak diizinkan saat mengerjakan LKPD. Kerjakan secara mandiri.`, "danger");
     };
+
+    const onCopy = (e: ClipboardEvent) => { e.preventDefault(); showViolationRef.current("Pelanggaran: Copy Diblokir", "Menyalin (copy) tidak diizinkan saat mengerjakan LKPD.", "danger"); };
+    const onCut = (e: ClipboardEvent) => { e.preventDefault(); showViolationRef.current("Pelanggaran: Cut Diblokir", "Memotong (cut) tidak diizinkan saat mengerjakan LKPD.", "danger"); };
+    const onPaste = (e: ClipboardEvent) => { e.preventDefault(); showViolationRef.current("Pelanggaran: Paste Diblokir", "Menempel (paste) tidak diizinkan saat mengerjakan LKPD.", "danger"); };
+    const onContextMenu = (e: MouseEvent) => { e.preventDefault(); showViolationRef.current("Pelanggaran: Klik Kanan Diblokir", "Klik kanan/menu konteks dinonaktifkan saat mengerjakan LKPD.", "warn"); };
+
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    document.addEventListener("copy", onCopy);
+    document.addEventListener("cut", onCut);
+    document.addEventListener("paste", onPaste);
+    document.addEventListener("contextmenu", onContextMenu);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("copy", onCopy);
+      document.removeEventListener("cut", onCut);
+      document.removeEventListener("paste", onPaste);
+      document.removeEventListener("contextmenu", onContextMenu);
+    };
   }, []);
 
   function setAns(key: string, value: string) {
@@ -297,6 +452,7 @@ export default function LkpdPlayer({ user, kelas = "", kelompok = "", classId = 
     if (!canNext()) return;
     if (screen === 0) {
       // tombol "Yuk Kita Mulai" di Layar 0 = user gesture untuk fullscreen
+      fullscreenEnforcedRef.current = true;
       await requestFullscreenSafe();
     }
     const next = Math.min(5, screen + 1);
@@ -346,7 +502,7 @@ export default function LkpdPlayer({ user, kelas = "", kelompok = "", classId = 
         </div>
 
         {/* notices */}
-        {returnMsg ? (
+        {/* {returnMsg ? (
           <div className={`mt-3 rounded-xl border border-amber-200 bg-[#FFFBEB] px-4 py-3 text-sm text-amber-800 ${isLkpd1Screen1Locked ? "shrink-0" : ""}`}>
             <div className="flex items-start gap-2"><AlertTriangle className="mt-0.5 size-4 shrink-0" /><div><p className="font-medium">Kembali ke halaman</p><p>{returnMsg}</p></div></div>
           </div>
@@ -358,7 +514,7 @@ export default function LkpdPlayer({ user, kelas = "", kelompok = "", classId = 
           <div className={`mt-3 rounded-xl border border-amber-200 bg-[#FFFBEB] px-4 py-3 text-sm text-amber-800 ${isLkpd1Screen1Locked ? "shrink-0" : ""}`}>
             <div className="flex items-start gap-2"><AlertTriangle className="mt-0.5 size-4 shrink-0" /><p>{ctrlWarn}</p></div>
           </div>
-        ) : null}
+        ) : null} */}
 
         {/* progress */}
         <div className={`mt-4 flex gap-2 overflow-x-auto pb-1 ${isLkpd1Screen1Locked ? "shrink-0" : ""}`}>
@@ -398,12 +554,42 @@ export default function LkpdPlayer({ user, kelas = "", kelompok = "", classId = 
                 {screen === 0 ? "Yuk Kita Mulai" : "Lanjut"} <ArrowRight className="size-4" />
               </button>
             ) : (
-              <button onClick={() => { persist(); alert("Refleksi tersimpan. Terima kasih!"); }} className="inline-flex items-center gap-2 rounded-xl bg-[#1F994D] px-4 py-2 text-sm font-semibold text-white"><CheckCircle2 className="size-4" /> Selesai</button>
+              <button onClick={() => { persist(); void markLkpdCompletedAction(lkpdId).catch(() => {}); alert("Refleksi tersimpan. Terima kasih!"); }} className="inline-flex items-center gap-2 rounded-xl bg-[#1F994D] px-4 py-2 text-sm font-semibold text-white"><CheckCircle2 className="size-4" /> Selesai</button>
             )}
           </div>
           {!canNext() && screen !== 5 ? <p className={`mt-2 text-right text-xs text-amber-700 ${isLkpd1Screen1Locked ? "shrink-0" : ""}`}>Lengkapi isian wajib / checkpoint untuk melanjutkan.</p> : null}
         </div>
       </div>
+
+      {violationPopup ? (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="Peringatan fokus">
+          <div className={`w-full max-w-md rounded-2xl border ${violationPopup.tone === "danger" ? "border-red-200" : "border-amber-200"} bg-white p-5 shadow-2xl`}>
+            <div className="flex items-start gap-3">
+              <div className={`mt-0.5 rounded-full p-2 ${violationPopup.tone === "danger" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-700"}`}>
+                <AlertTriangle className="size-5" />
+              </div>
+              <div className="min-w-0">
+                <p className={`text-base font-semibold ${violationPopup.tone === "danger" ? "text-red-700" : "text-amber-800"}`}>{violationPopup.title}</p>
+                <p className="mt-1 text-sm text-[#374151]">{violationPopup.message}</p>
+              </div>
+            </div>
+            <div className="mt-4 flex justify-end">
+              <button
+                type="button"
+                onClick={() => {
+                  setViolationPopup(null);
+                  if (fullscreenEnforcedRef.current && !document.fullscreenElement) {
+                    void requestFullscreenSafe();
+                  }
+                }}
+                className="rounded-xl bg-[#0F766E] px-4 py-2 text-sm font-semibold text-white hover:bg-[#115E59]"
+              >
+                Saya Mengerti
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </main>
   );
 }
@@ -592,22 +778,23 @@ function Screen1({ content, lkpdId, answers, setAns, checkCheckpoint, checkpoint
 
     {/* Hipotesis */}
     <div className={compact ? "shrink-0" : ""}>
-      <p className="text-sm font-medium text-[#1F2937]">{isLkpd1 ? "Hipotesisku (3 Pertanyaan)" : "Hipotesis (jawab mandiri, tidak dinilai benar-salah)"}</p>
+      <p className="text-sm font-bold text-[#1F2937]">{isLkpd1 ? "Hipotesisku (3 Pertanyaan)" : "Hipotesis (jawab mandiri, tidak dinilai benar-salah)"}</p>
+      <p className="text-sm text-[#1F2937]">{isLkpd1 ? "Ditampilkan ulang di Layar 5 untuk menguji apakah dugaanmu berubah" : "Hipotesis (jawab mandiri, tidak dinilai benar-salah)"}</p>
       {isLkpd1 ? (
         <div className="mt-3 flex flex-col gap-3 md:flex-row">
           <div className={`flex-1 rounded-xl border border-[#E7E2D9] bg-[#FAF8F4] ${compact ? "p-3" : "p-4"}`}>
             <FieldLabel>1. Menurutmu, apa yang membuat minuman Raka terasa manis padahal tertulis "0% Gula"?</FieldLabel>
-            <TextArea value={answers["dugaan_0"] || ""} onChange={v => setAns("dugaan_0", v)} placeholder="Menurutmu, apa yang membuat minuman Raka terasa manis padahal tertulis '0%' Gula?" rows={compact ? 3 : 4} className={compact ? "min-h-[84px]" : ""} />
+            <TextArea value={answers["dugaan_0"] || ""} onChange={v => setAns("dugaan_0", v)} placeholder="Tuliskan jawaban mu disini" rows={compact ? 3 : 4} className={compact ? "min-h-[84px]" : ""} />
             <WordCounter text={answers["dugaan_0"] || ""} min={10} />
           </div>
           <div className={`flex-1 rounded-xl border border-[#E7E2D9] bg-[#FAF8F4] ${compact ? "p-3" : "p-4"}`}>
             <FieldLabel>2. Dari mana warna birunya berasal? Jelaskan dugaanmu.</FieldLabel>
-            <TextArea value={answers["dugaan_1"] || ""} onChange={v => setAns("dugaan_1", v)} placeholder="Dari mana warna birunya berasal? Jelaskan dugaanmu." rows={compact ? 3 : 4} className={compact ? "min-h-[84px]" : ""} />
+            <TextArea value={answers["dugaan_1"] || ""} onChange={v => setAns("dugaan_1", v)} placeholder="Tuliskan jawaban mu disini" rows={compact ? 3 : 4} className={compact ? "min-h-[84px]" : ""} />
             <WordCounter text={answers["dugaan_1"] || ""} min={10} />
           </div>
           <div className={`flex-1 rounded-xl border border-[#E7E2D9] bg-[#FAF8F4] ${compact ? "p-3" : "p-4"}`}>
             <FieldLabel>3. Apakah minuman ini berbahaya? Mengapa kamu berpendapat begitu?</FieldLabel>
-            <TextArea value={answers["dugaan_2"] || ""} onChange={v => setAns("dugaan_2", v)} placeholder="Apakah minuman ini berbahaya? Mengapa kamu berpendapat begitu?" rows={compact ? 3 : 4} className={compact ? "min-h-[84px]" : ""} />
+            <TextArea value={answers["dugaan_2"] || ""} onChange={v => setAns("dugaan_2", v)} placeholder="Tuliskan jawaban mu disini" rows={compact ? 3 : 4} className={compact ? "min-h-[84px]" : ""} />
             <WordCounter text={answers["dugaan_2"] || ""} min={10} />
           </div>
         </div>
@@ -636,7 +823,7 @@ function Screen2({ content, lkpdId, answers, setAns, classId = "", kelompok = ""
         productsValid={validateGroupProducts(productRows).ok}
         onStateChange={(s) => {
           setOrganizeReadOnly(s.isReadOnly);
-          setAns("__l1s2_roles_ok", s.roles.slice(0,4).every((r)=>r.memberUserId) ? "1" : "0");
+          setAns("__l1s2_roles_ok", s.roles.slice(0, 4).every((r) => r.memberUserId) ? "1" : "0");
           setAns("__l1s2_rumusan_ok", s.rumusan.trim().length >= 10 ? "1" : "0");
           setAns("__l1s2_published_complete", s.hasPublishedComplete ? "1" : "0");
           setAns("__l1s2_unsent", s.hasUnsentChanges ? "1" : "0");
@@ -684,6 +871,7 @@ function Screen3({ content, answers, setAns, checkCheckpoint, checkpointOk, chec
         products={products}
         currentUserName={userName}
         onValidityChange={(ok) => setAns("group_additives_valid", ok ? "1" : "0")}
+        onSummaryChange={(rows) => setAns("group_additives_summary", JSON.stringify(rows))}
       />
     ) : c.tabel1Kolom ? (
       <div><FieldLabel>Tabel 1 — Klasifikasi Zat Aditif (isi minimal 3 baris, pisahkan kolom dengan &quot; | &quot;)</FieldLabel><p className="mb-2 text-xs text-[#6B7280]">Format: Nama Merk | Nama Bahan | Kode INS | Golongan | Fungsi | Alami/Sintetis</p><TextArea rows={6} value={answers.tabel1 || ""} onChange={v => setAns("tabel1", v)} placeholder={"Contoh:\nMinuman Biru Raka | Sukralosa | 955 | Pemanis | Memberi rasa manis | Sintetis\nMinuman Biru Raka | Biru berlian FCF | 133 | Pewarna | Memberi warna biru | Sintetis"} /></div>
@@ -817,11 +1005,13 @@ function Lkpd1Screen4({ answers, setAns }: { answers: Answers; setAns: (k: strin
   const recap = getLkpd1Recap(answers);
   function fillAuto() {
     const updates: Record<string, string> = {};
-    if (!answers.simpulan_produk) updates.simpulan_produk = recap.produk !== "-" ? recap.produk : "";
-    if (!answers.simpulan_jumlah) updates.simpulan_jumlah = recap.total ? String(recap.total) : "";
-    if (!answers.simpulan_golongan) updates.simpulan_golongan = recap.dominant !== "zat aditif" ? recap.dominant : "";
-    if (!answers.simpulan_sintetis) updates.simpulan_sintetis = recap.sintetis !== "-" ? recap.sintetis : "";
-    if (!answers.simpulan_alami) updates.simpulan_alami = recap.alami !== "-" ? recap.alami : "";
+    if (recap.produk !== "-") updates.simpulan_produk = recap.produk;
+    if (recap.total) updates.simpulan_jumlah = String(recap.total);
+    if (recap.dominant && recap.dominant !== "zat aditif") updates.simpulan_golongan = recap.dominant;
+    if (recap.sintetis !== "-") updates.simpulan_sintetis = recap.sintetis;
+    if (recap.alami !== "-") updates.simpulan_alami = recap.alami;
+    // Jika data sumber belum ada, tetap isi kosong agar user sadar field mana yang belum punya sumber.
+    if (Object.keys(updates).length === 0) return;
     Object.entries(updates).forEach(([k, val]) => setAns(k, val));
   }
   const v = (k: string) => answers[k] || "";
@@ -922,12 +1112,18 @@ function Screen5({ content, answers, setAns, reflection, setReflection, awayCoun
     <div className="rounded-2xl border border-[#DCEAE6] bg-white p-5">
       <p className="text-sm font-semibold text-[#1F2937]">{isLkpd1 ? "Simpulan Akhir & Perubahan Pemahaman (Setelah Penyelidikan)" : "Refleksi Akhir"}</p>
       <div className="mt-3 space-y-4">
-        {(c.refleksi || ["Apa yang berubah dari pemahamanmu?", "Apa langkah nyata yang akan kamu lakukan?"]).map((q: string, i: number) => (
-          <div key={i}>
-            <FieldLabel>{q}</FieldLabel>
-            <TextArea value={answers[`refleksi_${i}`] || ""} onChange={v => setAns(`refleksi_${i}`, v)} placeholder="Tulis jawabanmu..." />
-          </div>
-        ))}
+        {(c.refleksi || ["Apa yang berubah dari pemahamanmu?", "Apa langkah nyata yang akan kamu lakukan?"]).map((item: any, i: number) => {
+          const q = typeof item === "string" ? item : (item?.q ?? "");
+          const placeholder = typeof item === "string" ? "Tulis jawabanmu..." : (item?.placeholder || "Tulis jawabanmu...");
+          const guide = typeof item === "string" ? null : item?.guide;
+          return (
+            <div key={i}>
+              <FieldLabel>{q}</FieldLabel>
+              <TextArea value={answers[`refleksi_${i}`] || ""} onChange={v => setAns(`refleksi_${i}`, v)} placeholder={placeholder} />
+              {guide ? <p className="mt-1.5 text-[11px] text-[#6B7280]">{guide}</p> : null}
+            </div>
+          );
+        })}
       </div>
     </div>
 

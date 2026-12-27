@@ -1,7 +1,7 @@
 import {
   BookOpenCheck,
-  ClipboardCheck,
-  TrendingUp,
+  School,
+  HandHelping,
   Users,
 } from "lucide-react"
 
@@ -55,28 +55,32 @@ export async function StatCards() {
   const user = await requireRole(["guru"]).catch(() => null)
 
   let totalStudents = 0
-  let totalModules = 0
-  let totalAssessments = 0
-  let pendingAssessments = 0
+  let totalClasses = 0
+  let lkpdSelesai = 0
+  let perluPendampingan = 0
 
   if (user) {
     try {
-      const [s, m, a, p] = await Promise.all([
-        prisma.user.count({
+      const [students, classes, publishedWorks, draftOnlyWorks] = await Promise.all([
+        prisma.user.findMany({
           where: {
             role: "student",
             isActive: true,
             ...(user.schoolId ? { OR: [{ schoolId: user.schoolId }, { schoolId: null }] } : {}),
           },
+          select: { loginId: true, fullName: true },
         }),
-        prisma.module.count({ where: { ownerId: user.id } }),
-        prisma.assessment.count({ where: { module: { ownerId: user.id } } }),
-        prisma.assessment.count({ where: { module: { ownerId: user.id }, status: { in: ["draft", "published"] } } }),
+        prisma.class.count({ where: { teacherId: user.id } }).catch(() => 0),
+        prisma.groupWork.count({ where: { publishedVersion: { gt: 0 } } }).catch(() => 0),
+        prisma.groupWork.count({ where: { draftVersion: { gt: 0 }, publishedVersion: 0 } }).catch(() => 0),
       ])
-      totalStudents = s
-      totalModules = m
-      totalAssessments = a
-      pendingAssessments = p
+      totalStudents = students.filter((st) => {
+        const s = `${st.loginId} ${st.fullName}`.toLowerCase();
+        return !(s.includes("demo-murid") || s.includes("demo murid") || st.loginId.toLowerCase() === "demo");
+      }).length
+      totalClasses = classes
+      lkpdSelesai = publishedWorks
+      perluPendampingan = draftOnlyWorks
     } catch {
       // keep zeros
     }
@@ -84,32 +88,32 @@ export async function StatCards() {
 
   const stats: StatCard[] = [
     {
-      label: "Total Siswa",
+      label: "Total Murid Aktif",
       value: String(totalStudents),
-      note: "Akun siswa aktif terdaftar",
+      note: "Akun murid aktif terdaftar",
       icon: Users,
       tone: "primary",
     },
     {
-      label: "Total Modul",
-      value: String(totalModules),
-      note: "Modul/materi milik guru",
-      icon: BookOpenCheck,
+      label: "Total Kelas",
+      value: String(totalClasses),
+      note: "Kelas yang terdaftar",
+      icon: School,
       tone: "blue",
     },
-    // {
-    //   label: "Tugas / Assessment",
-    //   value: String(totalAssessments),
-    //   note: `${pendingAssessments} draft/aktif`,
-    //   icon: ClipboardCheck,
-    //   tone: "amber",
-    // },
     {
-      label: "Ringkasan",
-      value: totalModules + totalAssessments > 0 ? "Aktif" : "Mulai",
-      note: "Data diambil dari database",
-      icon: TrendingUp,
+      label: "LKPD Terselesaikan",
+      value: String(lkpdSelesai),
+      note: lkpdSelesai > 0 ? "Karya kelompok terpublikasi" : "Belum ada karya terpublikasi",
+      icon: BookOpenCheck,
       tone: "default",
+    },
+    {
+      label: "Perlu Pendampingan",
+      value: String(perluPendampingan),
+      note: "Tidak ada respons final (draft belum dipublikasi)",
+      icon: HandHelping,
+      tone: "amber",
     },
   ]
 

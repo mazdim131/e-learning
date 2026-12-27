@@ -3,6 +3,7 @@ import { requireRole } from "@/lib/auth/server";
 import { RoleProvider } from "@/components/auth/role-context";
 import { MuridNavbar } from "@/components/murid/murid-navbar";
 import { getSessionControlsAction } from "@/app/guru/kelas/session-actions";
+import { ViolationGuard } from "@/components/auth/violation-guard";
 
 export const instant = false;
 
@@ -25,6 +26,7 @@ export default async function MuridLayout({ children }: { children: React.ReactN
       }}
     >
       <div className="min-h-dvh bg-[#FAF8F4]">
+        <ViolationGuard />
         <MuridNavbar userName={user.fullName} sessionControls={sessionControls} />
         {children}
       </div>

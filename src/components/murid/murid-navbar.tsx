@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, ChevronDown, FlaskConical, Lock, Maximize2, Menu } from "lucide-react";
+import { BookOpen, ChevronDown, FlaskConical, Maximize2, Menu } from "lucide-react";
 import { MuridLogoutButton } from "@/components/murid/logout-button";
 
 type SessionControl = { id: string; isOpen: boolean };
@@ -18,11 +18,6 @@ const LKPD_ITEMS = [
   { id: "lkpd-2", label: "LKPD 2", href: "/murid/lkpd/lkpd-2" },
   { id: "lkpd-3", label: "LKPD 3", href: "/murid/lkpd/lkpd-3" },
   { id: "lkpd-4", label: "LKPD 4", href: "/murid/lkpd/lkpd-4" },
-] as const;
-
-const TEST_ITEMS = [
-  { id: "pretest", label: "Pretest", href: "/murid/pretest" },
-  { id: "posttest", label: "Posttest", href: "/murid/pretest" },
 ] as const;
 
 function isOpen(controls: SessionControl[], id: string, fallback: boolean) {
@@ -110,55 +105,24 @@ export function MuridNavbar({ userName, sessionControls }: Props) {
             {open ? (
               <div className="absolute left-0 top-[calc(100%+8px)] z-50 w-[260px] rounded-2xl border border-[#E7E2D9] bg-white p-2 shadow-[0_18px_40px_-20px_rgba(31,41,55,0.25)]">
                 <p className="px-2 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">LKPD</p>
-                {LKPD_ITEMS.map((item) => {
-                  const openItem = isOpen(sessionControls, item.id, true);
-                  const active = pathname === item.href;
-                  if (!openItem) {
+                {LKPD_ITEMS.filter((item) => isOpen(sessionControls, item.id, true)).length === 0 ? (
+                  <div className="rounded-xl px-3 py-3 text-sm text-[#6B7280]">Belum ada LKPD yang dibuka oleh guru.</div>
+                ) : (
+                  LKPD_ITEMS.filter((item) => isOpen(sessionControls, item.id, true)).map((item) => {
+                    const active = pathname === item.href;
                     return (
-                      <div key={item.id} className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm text-[#9CA3AF]">
-                        <span className="inline-flex items-center gap-2"><Lock className="size-3.5" />{item.label}</span>
-                        <span className="rounded-full bg-[#F3F4F6] px-2 py-0.5 text-[10px] font-medium text-[#6B7280]">Ditutup</span>
-                      </div>
+                      <Link
+                        key={item.id}
+                        href={item.href}
+                        onClick={markInternalNav}
+                        className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm transition ${active ? "bg-[#EDF8F3] text-[#0F766E] font-medium" : "text-[#1F2937] hover:bg-[#FAF8F4]"}`}
+                      >
+                        <span>{item.label}</span>
+                        <span className="rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-medium text-[#0F766E]">Dibuka</span>
+                      </Link>
                     );
-                  }
-                  return (
-                    <Link
-                      key={item.id}
-                      href={item.href}
-                      onClick={markInternalNav}
-                      className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm transition ${active ? "bg-[#EDF8F3] text-[#0F766E] font-medium" : "text-[#1F2937] hover:bg-[#FAF8F4]"}`}
-                    >
-                      <span>{item.label}</span>
-                      <span className="rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-medium text-[#0F766E]">Dibuka</span>
-                    </Link>
-                  );
-                })}
-
-                <div className="my-2 border-t border-[#EFEAE2]" />
-                <p className="px-2 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">Tes</p>
-                {TEST_ITEMS.map((item) => {
-                  const openItem = isOpen(sessionControls, item.id, item.id === "pretest");
-                  const active = item.id === "pretest" ? pathname === "/murid/pretest" && !pathname.includes("posttest") : false;
-                  if (!openItem) {
-                    return (
-                      <div key={item.id} className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm text-[#9CA3AF]">
-                        <span className="inline-flex items-center gap-2"><Lock className="size-3.5" />{item.label}</span>
-                        <span className="rounded-full bg-[#F3F4F6] px-2 py-0.5 text-[10px] font-medium text-[#6B7280]">Ditutup</span>
-                      </div>
-                    );
-                  }
-                  return (
-                    <Link
-                      key={item.id}
-                      href={item.href}
-                      onClick={markInternalNav}
-                      className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm transition ${active ? "bg-[#EDF8F3] text-[#0F766E] font-medium" : "text-[#1F2937] hover:bg-[#FAF8F4]"}`}
-                    >
-                      <span>{item.label}</span>
-                      <span className="rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-medium text-[#0F766E]">Dibuka</span>
-                    </Link>
-                  );
-                })}
+                  })
+                )}
               </div>
             ) : null}
           </div>

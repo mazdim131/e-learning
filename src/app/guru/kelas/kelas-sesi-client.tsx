@@ -54,20 +54,6 @@ const DEFAULT_SESSIONS: SessionItem[] = [
   { id: "lkpd-2", code: "LKPD 2", title: "Layak Dimakan atau Tidak? — Uji Kertas Kunyit & Kalkulator ADI", isOpen: true },
   { id: "lkpd-3", code: "LKPD 3", title: "Vape Itu Cuma Uap Air, Kan? — Penyelidikan Jigsaw Zat Adiktif", isOpen: true },
   { id: "lkpd-4", code: "LKPD 4", title: "Apa Keputusanku? — Matriks Keputusan & Komitmen", isOpen: false },
-  { id: "pretest", code: "PRETEST", title: "Pretest — Tes Berpikir Kritis (Ennis) Bentuk A", isOpen: true },
-  { id: "posttest", code: "POSTTEST", title: "Posttest — Tes Berpikir Kritis (Ennis) Bentuk B", isOpen: false },
-];
-
-const PRETEST_OPTIONS = [
-  "Bentuk A (15 Soal Uraian)",
-  "Bentuk B (15 Soal Uraian)",
-  "Bentuk C (12 Soal Uraian)",
-];
-
-const POSTTEST_OPTIONS = [
-  "Bentuk A (15 Soal Uraian)",
-  "Bentuk B (15 Soal Uraian)",
-  "Bentuk C (12 Soal Uraian)",
 ];
 
 function emptyForm(): StudentForm {
@@ -81,8 +67,6 @@ function loadSessions() {
     if (!raw) return null;
     return JSON.parse(raw) as {
       sessions?: SessionItem[];
-      pretestPackage?: string;
-      posttestPackage?: string;
     };
   } catch {
     return null;
@@ -118,8 +102,6 @@ export default function KelasSesiClient({
   const [sessions, setSessions] = React.useState<SessionItem[]>(DEFAULT_SESSIONS);
   const [students, setStudents] = React.useState<DbStudent[]>(initialStudents);
   const [meta, setMeta] = React.useState<Record<string, StudentMeta>>({});
-  const [pretestPackage, setPretestPackage] = React.useState(PRETEST_OPTIONS[0]);
-  const [posttestPackage, setPosttestPackage] = React.useState(POSTTEST_OPTIONS[1]);
   const [hydrated, setHydrated] = React.useState(false);
 
   // filter
@@ -144,20 +126,9 @@ export default function KelasSesiClient({
       const map = new Map(initialSessionControls.map((s) => [s.id, !!s.isOpen]));
       setSessions((prev) => prev.map((s) => ({ ...s, isOpen: map.has(s.id) ? !!map.get(s.id) : s.isOpen })));
     }
-    const saved = loadSessions();
-    if (saved?.pretestPackage) setPretestPackage(saved.pretestPackage);
-    if (saved?.posttestPackage) setPosttestPackage(saved.posttestPackage);
     setMeta(loadMeta());
     setHydrated(true);
   }, [initialSessionControls]);
-
-  React.useEffect(() => {
-    if (!hydrated) return;
-    window.localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ pretestPackage, posttestPackage })
-    );
-  }, [pretestPackage, posttestPackage, hydrated]);
 
   React.useEffect(() => {
     // sync when server re-renders with fresh data

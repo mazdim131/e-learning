@@ -72,6 +72,7 @@ export default function Lkpd1Screen2Organize({
   const [saveState, setSaveState] = React.useState<"idle" | "saving" | "saved">("idle");
   const [publishState, setPublishState] = React.useState<"idle" | "publishing" | "published" | "error">("idle");
   const [msg, setMsg] = React.useState("");
+  const [loadError, setLoadError] = React.useState<string | null>(null);
   const dirtyRef = React.useRef(false);
   const timerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastSavedRef = React.useRef<string>("");
@@ -91,9 +92,10 @@ export default function Lkpd1Screen2Organize({
     const pubRoles = normalizeRoles(published?.roles ?? defaultRoles());
     const pubRumusan = String(published?.rumusan ?? "");
     const pubComplete = pubRoles.slice(0, 4).every((r) => r.memberUserId) && pubRumusan.trim().length >= 10 && productsValidRef.current;
+    const canWrite = !!(w?.access?.isFiller || w?.access?.isMember || w?.access?.isTeacher);
     const payload = {
-      isFiller: !!w?.access?.isFiller,
-      isReadOnly: !w?.access?.isFiller,
+      isFiller: canWrite,
+      isReadOnly: !canWrite && !!w?.access, // read-only only when we know access and it's not writable
       hasPublishedComplete: pubComplete,
       hasUnsentChanges: dirty,
       rolesOk: nextRoles.slice(0, 4).every((r) => r.memberUserId),
@@ -113,24 +115,36 @@ export default function Lkpd1Screen2Organize({
   const load = React.useCallback(async () => {
     if (!groupId) {
       setLoading(false);
+      setLoadError("Data kelompok belum lengkap (kelas/kelompok tidak ditemukan).");
       emitStateRef.current(defaultRoles(), "", null, false);
       return;
     }
     try {
       const res = await fetch(`/api/groups/${encodeURIComponent(groupId)}/work/l1.s2`, { cache: "no-store" });
-      if (!res.ok) { setLoading(false); emitStateRef.current(rolesRef.current, rumusanRef.current, workRef.current, false); return; }
+      if (!res.ok) {
+        setLoading(false);
+        setLoadError(res.status === 403 ? "Akses ditolak / akun belum terdaftar di kelompok ini." : `Gagal memuat data (HTTP ${res.status}).`);
+        emitStateRef.current(rolesRef.current, rumusanRef.current, workRef.current, false);
+        return;
+      }
       const data = await res.json() as WorkState;
       setWork(data);
-      const source = (data.access?.isFiller ? (data.draft ?? data.published) : data.published) as any;
+      const source = ((data.access?.isFiller || data.access?.isMember || data.access?.isTeacher) ? (data.draft ?? data.published) : data.published) as any;
       const nextRoles = normalizeRoles(source?.roles);
       const nextRumusan = String(source?.rumusan ?? "");
-      setRoles(nextRoles);
-      setRumusan(nextRumusan);
-      lastSavedRef.current = JSON.stringify({ roles: nextRoles, rumusan: nextRumusan });
-      dirtyRef.current = false;
-      emitStateRef.current(nextRoles, nextRumusan, data, false);
+      // Jangan timpa input lokal yang sedang diedit/belum tersimpan.
+      if (!dirtyRef.current) {
+        setRoles(nextRoles);
+        setRumusan(nextRumusan);
+        lastSavedRef.current = JSON.stringify({ roles: nextRoles, rumusan: nextRumusan });
+        emitStateRef.current(nextRoles, nextRumusan, data, false);
+      } else {
+        emitStateRef.current(rolesRef.current, rumusanRef.current, data, true);
+      }
+      setLoadError(null);
     } catch {
       // network/dev-server hiccup; keep local defaults
+      setLoadError("Gagal memuat data dari server. Coba refresh halaman.");
       emitStateRef.current(rolesRef.current, rumusanRef.current, workRef.current, false);
     } finally { setLoading(false); }
   }, [groupId]);
@@ -152,13 +166,13 @@ export default function Lkpd1Screen2Organize({
         method: "PUT", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ data: { roles: nextRoles, rumusan: nextRumusan }, baseVersion: work?.draftVersion }),
       });
-      if (!res.ok) throw new Error();
-      const d = await res.json() as { draftVersion?: number };
-      setWork((w) => w ? { ...w, draftVersion: d.draftVersion ?? w.draftVersion } : w);
+      const d = await res.json().catch(() => ({} as any));
+      if (!res.ok) throw new Error((d as any)?.error || `HTTP ${res.status}`);
+      setWork((w) => w ? { ...w, draftVersion: (d as any).draftVersion ?? w.draftVersion } : w);
       lastSavedRef.current = payload;
       dirtyRef.current = false;
       setSaveState("saved");
-    } catch { setSaveState("idle"); setMsg("Gagal menyimpan draf."); }
+    } catch (e: any) { setSaveState("idle"); setMsg(`Gagal menyimpan draf. ${e?.message || ""}`.trim()); }
   }, [groupId, isFiller, work?.draftVersion]);
 
   const scheduleSave = (nextRoles: RoleRow[], nextRumusan: string) => {
@@ -230,6 +244,7 @@ export default function Lkpd1Screen2Organize({
 
   return (
     <div className="space-y-5">
+      {loadError ? <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">{loadError}</div> : null}
       {/* Seksi 1 */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">

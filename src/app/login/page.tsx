@@ -188,8 +188,9 @@ export default function LoginPage() {
 
           {/* Mobile brand header (no left panel on mobile) */}
           <div className="login-fade-down mb-2 flex flex-col items-center pt-2 text-center lg:hidden" style={{ animationDelay: "20ms" }}>
-            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#CCFBF1] bg-[#F0FDFA] shadow-[0_8px_20px_-12px_rgba(15,118,110,0.35)]">
-              <FlaskConical className="h-5 w-5 text-[#0F766E]" aria-hidden="true" />
+            <div className="mb-3 flex w-full items-center justify-center gap-4">
+              <img src="/Logo-Smp.png" alt="Logo SMP" className="h-11 w-11 object-contain" />
+              <img src="/Logo-Universitas-Siliwangi.png" alt="Logo Universitas Siliwangi" className="h-11 w-11 object-contain" />
             </div>
             <p className="font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-[#6B7280]">E-LEARNING IPA</p>
             <div className="mt-2 text-[1.7rem] font-bold tracking-[-0.025em] leading-[1.15] sm:text-3xl">

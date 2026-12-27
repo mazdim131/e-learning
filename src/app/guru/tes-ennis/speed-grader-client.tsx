@@ -305,7 +305,7 @@ export default function SpeedGraderClient({
 
       {!initialData.pretestAssessmentId || !initialData.posttestAssessmentId ? (
         <div className="rounded-2xl border border-[#E7E2D9] bg-white p-6 text-sm text-[#6B7280]">
-          Belum ada konteks assessment pretest/posttest untuk dinilai. Buat modul dulu di menu <span className="font-medium text-[#1F2937]">Modul & Materi</span>, lalu buka halaman ini lagi (assessment pretest/posttest akan disiapkan otomatis).
+          Belum ada Posttest dan Pretest untuk di nilai, Silahkan untuk membuat pretest dan posttest
         </div>
       ) : (
         <div className="grid gap-5 xl:grid-cols-[320px_minmax(0,1fr)]">
