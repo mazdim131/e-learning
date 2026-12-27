@@ -5,7 +5,7 @@ import { LoginForm } from "@/components/login-form"
 import { ScienceLineArt } from "@/components/login/science-line-art"
 
 export const metadata: Metadata = {
-  title: "Masuk | Calm Focus Lab",
+  title: "Masuk",
   description:
     "Masuk ke Calm Focus Lab â€” E-Modul PBL IPA Zat Aditif & Zat Adiktif untuk kelas VIII SMP Islam Binakheir School.",
 }
